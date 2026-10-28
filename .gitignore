@@ -1,0 +1,36 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Environment and secrets
+.env
+.env.local
+*.pem
+*.key
+
+# Data & Models (Preserve source integrity & protect storage)
+data/raw/
+models/checkpoints/
+*.pt
+*.pth
+*.weights
+*.onnx
+
+# Temporary artifacts & video frames
+temp/
+tmp/
+runs/
+*.log
+
+# OS & IDE
+.DS_Store
+.idea/
+.vscode/
+*.swp

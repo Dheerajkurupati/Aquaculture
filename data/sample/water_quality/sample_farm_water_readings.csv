@@ -1,0 +1,8 @@
+timestamp,pond_id,temperature,ph,dissolved_oxygen,ammonia,turbidity,feed_amount_kg,observed_symptoms
+2026-10-25 07:00,pond_A1,28.5,7.6,5.8,0.02,32,45.0,None
+2026-10-25 14:00,pond_A1,31.2,8.1,6.4,0.03,34,50.0,None
+2026-10-26 07:00,pond_A1,28.2,7.5,5.1,0.04,30,45.0,None
+2026-10-26 14:00,pond_A1,31.0,8.0,5.9,0.05,33,50.0,None
+2026-10-27 07:00,pond_A1,27.8,7.3,4.2,0.08,38,45.0,Slight lethargy
+2026-10-27 14:00,pond_A1,30.5,7.9,4.8,0.12,42,40.0,Some surface swimming
+2026-10-28 06:30,pond_A1,27.1,7.1,2.8,0.22,58,25.0,Air gulping observed

@@ -1,0 +1,1365 @@
+{
+  "scan_timestamp": "2026-10-28T04:08:32.986275Z",
+  "raw_dir": "/Users/dheerajkurupati/Desktop/aquaculture-ai/data/raw",
+  "datasets": {
+    "depond_fi": {
+      "name": "depond_fi",
+      "path": "/Users/dheerajkurupati/Desktop/aquaculture-ai/data/raw/depond_fi",
+      "csv_files": [],
+      "image_stats": {
+        "dir_name": "depond_fi",
+        "relative_path": "/Users/dheerajkurupati/Desktop/aquaculture-ai/data/raw/depond_fi",
+        "total_images": 586,
+        "extensions": {
+          ".jpg": 586
+        },
+        "subdirectories": [
+          "Annotated underwater fish detection dataset from pond environments",
+          "Etroplus_maculatus",
+          "Valid",
+          "Images",
+          "Labels",
+          "Test",
+          "Images",
+          "Labels",
+          "Train",
+          "Images",
+          "Labels"
+        ],
+        "notes": []
+      },
+      "total_size_mb": 16.57
+    },
+    "fwi-continuous-monitoring": {
+      "name": "fwi-continuous-monitoring",
+      "path": "/Users/dheerajkurupati/Desktop/aquaculture-ai/data/raw/fwi-continuous-monitoring",
+      "csv_files": [
+        {
+          "file_name": "QC_Flags.csv",
+          "relative_path": "/Users/dheerajkurupati/Desktop/aquaculture-ai/data/raw/fwi-continuous-monitoring/csv/QC_Flags.csv",
+          "size_mb": 0.002,
+          "total_rows_sampled": 10,
+          "column_count": 3,
+          "columns": [
+            "Flag_Color",
+            "Flag_Name",
+            "Description"
+          ],
+          "missing_counts": {
+            "Flag_Color": 2,
+            "Flag_Name": 2,
+            "Description": 2
+          },
+          "numeric_ranges": {},
+          "retraction_warning": false,
+          "notes": []
+        },
+        {
+          "file_name": "ara2_858b914c.csv",
+          "relative_path": "/Users/dheerajkurupati/Desktop/aquaculture-ai/data/raw/fwi-continuous-monitoring/csv/ara2_858b914c.csv",
+          "size_mb": 0.088,
+          "total_rows_sampled": 2338,
+          "column_count": 7,
+          "columns": [
+            "Date/Time (IST)",
+            "DO (mg/L)",
+            "pH",
+            "Temperature (\u00b0C)",
+            "QC_Flag_DateTime",
+            "QC_Flag_DO",
+            "QC_Flag_pH"
+          ],
+          "missing_counts": {
+            "Date/Time (IST)": 0,
+            "DO (mg/L)": 0,
+            "pH": 0,
+            "Temperature (\u00b0C)": 0,
+            "QC_Flag_DateTime": 2266,
+            "QC_Flag_DO": 2264,
+            "QC_Flag_pH": 2334
+          },
+          "numeric_ranges": {
+            "DO (mg/L)": {
+              "min": 0.89,
+              "max": 16.57,
+              "mean": 7.332,
+              "count_numeric": 2338
+            },
+            "pH": {
+              "min": 6.77,
+              "max": 8.65,
+              "mean": 8.184,
+              "count_numeric": 2338
+            },
+            "Temperature (\u00b0C)": {
+              "min": 23.4,
+              "max": 29.6,
+              "mean": 26.219,
+              "count_numeric": 2338
+            }
+          },
+          "retraction_warning": false,
+          "notes": []
+        },
+        {
+          "file_name": "ara2_0677080b.csv",
+          "relative_path": "/Users/dheerajkurupati/Desktop/aquaculture-ai/data/raw/fwi-continuous-monitoring/csv/ara2_0677080b.csv",
+          "size_mb": 0.116,
+          "total_rows_sampled": 3042,
+          "column_count": 7,
+          "columns": [
+            "Date/Time (IST)",
+            "DO (mg/L)",
+            "pH",
+            "Temperature (\u00b0C)",
+            "QC_Flag_DateTime",
+            "QC_Flag_DO",
+            "QC_Flag_pH"
+          ],
+          "missing_counts": {
+            "Date/Time (IST)": 0,
+            "DO (mg/L)": 0,
+            "pH": 0,
+            "Temperature (\u00b0C)": 0,
+            "QC_Flag_DateTime": 2893,
+            "QC_Flag_DO": 2941,
+            "QC_Flag_pH": 3039
+          },
+          "numeric_ranges": {
+            "DO (mg/L)": {
+              "min": 0.0,
+              "max": 20.23,
+              "mean": 5.498,
+              "count_numeric": 3042
+            },
+            "pH": {
+              "min": 0.0,
+              "max": 8.84,
+              "mean": 8.52,
+              "count_numeric": 3042
+            },
+            "Temperature (\u00b0C)": {
+              "min": 0.0,
+              "max": 29.8,
+              "mean": 25.939,
+              "count_numeric": 3042
+            }
+          },
+          "retraction_warning": false,
+          "notes": []
+        },
+        {
+          "file_name": "ara2_6ca69422.csv",
+          "relative_path": "/Users/dheerajkurupati/Desktop/aquaculture-ai/data/raw/fwi-continuous-monitoring/csv/ara2_6ca69422.csv",
+          "size_mb": 0.148,
+          "total_rows_sampled": 3776,
+          "column_count": 7,
+          "columns": [
+            "Date/Time (IST)",
+            "DO (mg/L)",
+            "pH",
+            "Temperature (\u00b0C)",
+            "QC_Flag_DateTime",
+            "QC_Flag_DO",
+            "QC_Flag_pH"
+          ],
+          "missing_counts": {
+            "Date/Time (IST)": 0,
+            "DO (mg/L)": 0,
+            "pH": 0,
+            "Temperature (\u00b0C)": 0,
+            "QC_Flag_DateTime": 3603,
+            "QC_Flag_DO": 3531,
+            "QC_Flag_pH": 3768
+          },
+          "numeric_ranges": {
+            "DO (mg/L)": {
+              "min": 0.0,
+              "max": 21.93,
+              "mean": 7.659,
+              "count_numeric": 3776
+            },
+            "pH": {
+              "min": 0.0,
+              "max": 9.2,
+              "mean": 8.445,
+              "count_numeric": 3776
+            },
+            "Temperature (\u00b0C)": {
+              "min": 0.0,
+              "max": 32.4,
+              "mean": 26.209,
+              "count_numeric": 3776
+            }
+          },
+          "retraction_warning": false,
+          "notes": []
+        },
+        {
+          "file_name": "ara2_148f1633.csv",
+          "relative_path": "/Users/dheerajkurupati/Desktop/aquaculture-ai/data/raw/fwi-continuous-monitoring/csv/ara2_148f1633.csv",
+          "size_mb": 0.09,
+          "total_rows_sampled": 2298,
+          "column_count": 7,
+          "columns": [
+            "Date/Time (IST)",
+            "DO (mg/L)",
+            "pH",
+            "Temperature (\u00b0C)",
+            "QC_Flag_DateTime",
+            "QC_Flag_DO",
+            "QC_Flag_pH"
+          ],
+          "missing_counts": {
+            "Date/Time (IST)": 0,
+            "DO (mg/L)": 0,
+            "pH": 0,
+            "Temperature (\u00b0C)": 0,
+            "QC_Flag_DateTime": 2098,
+            "QC_Flag_DO": 2107,
+            "QC_Flag_pH": 2295
+          },
+          "numeric_ranges": {
+            "DO (mg/L)": {
+              "min": 0.0,
+              "max": 21.67,
+              "mean": 7.522,
+              "count_numeric": 2298
+            },
+            "pH": {
+              "min": 0.0,
+              "max": 9.07,
+              "mean": 8.427,
+              "count_numeric": 2298
+            },
+            "Temperature (\u00b0C)": {
+              "min": 0.0,
+              "max": 28.6,
+              "mean": 26.285,
+              "count_numeric": 2298
+            }
+          },
+          "retraction_warning": false,
+          "notes": []
+        },
+        {
+          "file_name": "ProDSS_and_Photometer.csv",
+          "relative_path": "/Users/dheerajkurupati/Desktop/aquaculture-ai/data/raw/fwi-continuous-monitoring/csv/ProDSS_and_Photometer.csv",
+          "size_mb": 0.011,
+          "total_rows_sampled": 287,
+          "column_count": 9,
+          "columns": [
+            "Pond ID",
+            "Date",
+            "Time (IST)",
+            "Ammonia (Photometer\u2014TAN NH3-N)",
+            "Chl-a (ProDSS\u2014ug/L)",
+            "DO (ProDSS\u2014mg/L)",
+            "pH (ProDSS/Pen*)",
+            "Temperature (ProDSS\u2014C)",
+            "QC_Flag"
+          ],
+          "missing_counts": {
+            "Pond ID": 266,
+            "Date": 0,
+            "Time (IST)": 5,
+            "Ammonia (Photometer\u2014TAN NH3-N)": 0,
+            "Chl-a (ProDSS\u2014ug/L)": 153,
+            "DO (ProDSS\u2014mg/L)": 200,
+            "pH (ProDSS/Pen*)": 197,
+            "Temperature (ProDSS\u2014C)": 199,
+            "QC_Flag": 284
+          },
+          "numeric_ranges": {
+            "Ammonia (Photometer\u2014TAN NH3-N)": {
+              "min": 0.01,
+              "max": 1.88,
+              "mean": 0.465,
+              "count_numeric": 287
+            },
+            "Chl-a (ProDSS\u2014ug/L)": {
+              "min": 10.05,
+              "max": 172.85,
+              "mean": 63.726,
+              "count_numeric": 134
+            },
+            "DO (ProDSS\u2014mg/L)": {
+              "min": 1.7,
+              "max": 18.36,
+              "mean": 5.103,
+              "count_numeric": 87
+            },
+            "pH (ProDSS/Pen*)": {
+              "min": 7.88,
+              "max": 10.48,
+              "mean": 8.354,
+              "count_numeric": 90
+            },
+            "Temperature (ProDSS\u2014C)": {
+              "min": 24.5,
+              "max": 28.6,
+              "mean": 26.181,
+              "count_numeric": 88
+            }
+          },
+          "retraction_warning": false,
+          "notes": []
+        },
+        {
+          "file_name": "ara2_29660d32.csv",
+          "relative_path": "/Users/dheerajkurupati/Desktop/aquaculture-ai/data/raw/fwi-continuous-monitoring/csv/ara2_29660d32.csv",
+          "size_mb": 0.213,
+          "total_rows_sampled": 5592,
+          "column_count": 7,
+          "columns": [
+            "Date/Time (IST)",
+            "DO (mg/L)",
+            "pH",
+            "Temperature (\u00b0C)",
+            "QC_Flag_DateTime",
+            "QC_Flag_DO",
+            "QC_Flag_pH"
+          ],
+          "missing_counts": {
+            "Date/Time (IST)": 0,
+            "DO (mg/L)": 0,
+            "pH": 0,
+            "Temperature (\u00b0C)": 0,
+            "QC_Flag_DateTime": 4706,
+            "QC_Flag_DO": 4857,
+            "QC_Flag_pH": 4985
+          },
+          "numeric_ranges": {
+            "DO (mg/L)": {
+              "min": 0.0,
+              "max": 19.91,
+              "mean": 5.223,
+              "count_numeric": 5000
+            },
+            "pH": {
+              "min": 0.0,
+              "max": 9.02,
+              "mean": 8.15,
+              "count_numeric": 5000
+            },
+            "Temperature (\u00b0C)": {
+              "min": 0.0,
+              "max": 29.7,
+              "mean": 25.798,
+              "count_numeric": 5000
+            }
+          },
+          "retraction_warning": false,
+          "notes": []
+        },
+        {
+          "file_name": "ara2_176528d3.csv",
+          "relative_path": "/Users/dheerajkurupati/Desktop/aquaculture-ai/data/raw/fwi-continuous-monitoring/csv/ara2_176528d3.csv",
+          "size_mb": 0.16,
+          "total_rows_sampled": 4149,
+          "column_count": 7,
+          "columns": [
+            "Date/Time (IST)",
+            "DO (mg/L)",
+            "pH",
+            "Temperature (\u00b0C)",
+            "QC_Flag_DateTime",
+            "QC_Flag_DO",
+            "QC_Flag_pH"
+          ],
+          "missing_counts": {
+            "Date/Time (IST)": 0,
+            "DO (mg/L)": 0,
+            "pH": 0,
+            "Temperature (\u00b0C)": 0,
+            "QC_Flag_DateTime": 3814,
+            "QC_Flag_DO": 3948,
+            "QC_Flag_pH": 4144
+          },
+          "numeric_ranges": {
+            "DO (mg/L)": {
+              "min": 0.0,
+              "max": 20.59,
+              "mean": 5.746,
+              "count_numeric": 4149
+            },
+            "pH": {
+              "min": 0.0,
+              "max": 8.85,
+              "mean": 8.65,
+              "count_numeric": 4149
+            },
+            "Temperature (\u00b0C)": {
+              "min": 0.0,
+              "max": 28.2,
+              "mean": 25.662,
+              "count_numeric": 4149
+            }
+          },
+          "retraction_warning": false,
+          "notes": []
+        },
+        {
+          "file_name": "Key_Events.csv",
+          "relative_path": "/Users/dheerajkurupati/Desktop/aquaculture-ai/data/raw/fwi-continuous-monitoring/csv/Key_Events.csv",
+          "size_mb": 0.002,
+          "total_rows_sampled": 22,
+          "column_count": 5,
+          "columns": [
+            "Device Installation, Calibration, and Key Event Summary for Data Campaign",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "missing_counts": {
+            "Device Installation, Calibration, and Key Event Summary for Data Campaign": 0,
+            "": 19
+          },
+          "numeric_ranges": {},
+          "retraction_warning": false,
+          "notes": []
+        },
+        {
+          "file_name": "ara2_3b2f3973.csv",
+          "relative_path": "/Users/dheerajkurupati/Desktop/aquaculture-ai/data/raw/fwi-continuous-monitoring/csv/ara2_3b2f3973.csv",
+          "size_mb": 0.195,
+          "total_rows_sampled": 4930,
+          "column_count": 7,
+          "columns": [
+            "Date/Time (IST)",
+            "DO (mg/L)",
+            "pH",
+            "Temperature (\u00b0C)",
+            "QC_Flag_DateTime",
+            "QC_Flag_DO",
+            "QC_Flag_pH"
+          ],
+          "missing_counts": {
+            "Date/Time (IST)": 0,
+            "DO (mg/L)": 0,
+            "pH": 0,
+            "Temperature (\u00b0C)": 0,
+            "QC_Flag_DateTime": 4801,
+            "QC_Flag_DO": 4290,
+            "QC_Flag_pH": 4922
+          },
+          "numeric_ranges": {
+            "DO (mg/L)": {
+              "min": 0.0,
+              "max": 24.48,
+              "mean": 8.983,
+              "count_numeric": 4930
+            },
+            "pH": {
+              "min": 0.0,
+              "max": 8.98,
+              "mean": 8.269,
+              "count_numeric": 4930
+            },
+            "Temperature (\u00b0C)": {
+              "min": 0.0,
+              "max": 28.8,
+              "mean": 26.155,
+              "count_numeric": 4930
+            }
+          },
+          "retraction_warning": false,
+          "notes": []
+        },
+        {
+          "file_name": "ProDSS_vs_Continuous_Monitors_Comparison.csv",
+          "relative_path": "/Users/dheerajkurupati/Desktop/aquaculture-ai/data/raw/fwi-continuous-monitoring/csv/ProDSS_vs_Continuous_Monitors_Comparison.csv",
+          "size_mb": 0.007,
+          "total_rows_sampled": 32,
+          "column_count": 24,
+          "columns": [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "Time of Data Collection",
+            "",
+            "",
+            "DO (mg/L)",
+            "",
+            "",
+            "pH (-)",
+            "",
+            "",
+            "",
+            "Temperature (\u2103)",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "Event_Flag"
+          ],
+          "missing_counts": {
+            "": 147,
+            "Time of Data Collection": 3,
+            "DO (mg/L)": 3,
+            "pH (-)": 3,
+            "Temperature (\u2103)": 3,
+            "Event_Flag": 23
+          },
+          "numeric_ranges": {
+            "": {
+              "min": 0.29,
+              "max": 39.0,
+              "mean": 14.169,
+              "count_numeric": 180
+            },
+            "DO (mg/L)": {
+              "min": 0.6,
+              "max": 14.5,
+              "mean": 5.682,
+              "count_numeric": 28
+            },
+            "pH (-)": {
+              "min": 7.72,
+              "max": 8.32,
+              "mean": 7.991,
+              "count_numeric": 28
+            },
+            "Temperature (\u2103)": {
+              "min": 27.9,
+              "max": 32.3,
+              "mean": 30.125,
+              "count_numeric": 28
+            }
+          },
+          "retraction_warning": false,
+          "notes": []
+        },
+        {
+          "file_name": "ara2_c9cdacda.csv",
+          "relative_path": "/Users/dheerajkurupati/Desktop/aquaculture-ai/data/raw/fwi-continuous-monitoring/csv/ara2_c9cdacda.csv",
+          "size_mb": 0.21,
+          "total_rows_sampled": 5477,
+          "column_count": 7,
+          "columns": [
+            "Date/Time (IST)",
+            "DO (mg/L)",
+            "pH",
+            "Temperature (\u00b0C)",
+            "QC_Flag_DateTime",
+            "QC_Flag_DO",
+            "QC_Flag_pH"
+          ],
+          "missing_counts": {
+            "Date/Time (IST)": 0,
+            "DO (mg/L)": 0,
+            "pH": 0,
+            "Temperature (\u00b0C)": 0,
+            "QC_Flag_DateTime": 4823,
+            "QC_Flag_DO": 4751,
+            "QC_Flag_pH": 5000
+          },
+          "numeric_ranges": {
+            "DO (mg/L)": {
+              "min": 0.18,
+              "max": 19.48,
+              "mean": 8.529,
+              "count_numeric": 5000
+            },
+            "pH": {
+              "min": 7.46,
+              "max": 8.69,
+              "mean": 8.328,
+              "count_numeric": 5000
+            },
+            "Temperature (\u00b0C)": {
+              "min": 23.8,
+              "max": 29.6,
+              "mean": 26.014,
+              "count_numeric": 5000
+            }
+          },
+          "retraction_warning": false,
+          "notes": []
+        },
+        {
+          "file_name": "ara2_4f79fc8d.csv",
+          "relative_path": "/Users/dheerajkurupati/Desktop/aquaculture-ai/data/raw/fwi-continuous-monitoring/csv/ara2_4f79fc8d.csv",
+          "size_mb": 0.17,
+          "total_rows_sampled": 4436,
+          "column_count": 7,
+          "columns": [
+            "Date/Time (IST)",
+            "DO (mg/L)",
+            "pH",
+            "Temperature (\u00b0C)",
+            "QC_Flag_DateTime",
+            "QC_Flag_DO",
+            "QC_Flag_pH"
+          ],
+          "missing_counts": {
+            "Date/Time (IST)": 0,
+            "DO (mg/L)": 0,
+            "pH": 0,
+            "Temperature (\u00b0C)": 0,
+            "QC_Flag_DateTime": 4186,
+            "QC_Flag_DO": 4303,
+            "QC_Flag_pH": 4433
+          },
+          "numeric_ranges": {
+            "DO (mg/L)": {
+              "min": 0.0,
+              "max": 22.42,
+              "mean": 6.978,
+              "count_numeric": 4436
+            },
+            "pH": {
+              "min": 0.0,
+              "max": 9.01,
+              "mean": 8.674,
+              "count_numeric": 4436
+            },
+            "Temperature (\u00b0C)": {
+              "min": 0.0,
+              "max": 28.9,
+              "mean": 25.846,
+              "count_numeric": 4436
+            }
+          },
+          "retraction_warning": false,
+          "notes": []
+        },
+        {
+          "file_name": "ara2_0f143c64.csv",
+          "relative_path": "/Users/dheerajkurupati/Desktop/aquaculture-ai/data/raw/fwi-continuous-monitoring/csv/ara2_0f143c64.csv",
+          "size_mb": 0.174,
+          "total_rows_sampled": 4470,
+          "column_count": 7,
+          "columns": [
+            "Date/Time (IST)",
+            "DO (mg/L)",
+            "pH",
+            "Temperature (\u00b0C)",
+            "QC_Flag_DateTime",
+            "QC_Flag_DO",
+            "QC_Flag_pH"
+          ],
+          "missing_counts": {
+            "Date/Time (IST)": 0,
+            "DO (mg/L)": 0,
+            "pH": 0,
+            "Temperature (\u00b0C)": 0,
+            "QC_Flag_DateTime": 4243,
+            "QC_Flag_DO": 4154,
+            "QC_Flag_pH": 4465
+          },
+          "numeric_ranges": {
+            "DO (mg/L)": {
+              "min": 0.0,
+              "max": 20.84,
+              "mean": 9.134,
+              "count_numeric": 4470
+            },
+            "pH": {
+              "min": 0.0,
+              "max": 9.02,
+              "mean": 8.672,
+              "count_numeric": 4470
+            },
+            "Temperature (\u00b0C)": {
+              "min": 0.0,
+              "max": 29.7,
+              "mean": 26.069,
+              "count_numeric": 4470
+            }
+          },
+          "retraction_warning": false,
+          "notes": []
+        },
+        {
+          "file_name": "ara2_45e1cde5.csv",
+          "relative_path": "/Users/dheerajkurupati/Desktop/aquaculture-ai/data/raw/fwi-continuous-monitoring/csv/ara2_45e1cde5.csv",
+          "size_mb": 0.17,
+          "total_rows_sampled": 4414,
+          "column_count": 7,
+          "columns": [
+            "Date/Time (IST)",
+            "DO (mg/L)",
+            "pH",
+            "Temperature (\u00b0C)",
+            "QC_Flag_DateTime",
+            "QC_Flag_DO",
+            "QC_Flag_pH"
+          ],
+          "missing_counts": {
+            "Date/Time (IST)": 0,
+            "DO (mg/L)": 0,
+            "pH": 0,
+            "Temperature (\u00b0C)": 0,
+            "QC_Flag_DateTime": 4110,
+            "QC_Flag_DO": 4180,
+            "QC_Flag_pH": 4412
+          },
+          "numeric_ranges": {
+            "DO (mg/L)": {
+              "min": 0.0,
+              "max": 22.35,
+              "mean": 7.534,
+              "count_numeric": 4414
+            },
+            "pH": {
+              "min": 0.0,
+              "max": 8.58,
+              "mean": 8.387,
+              "count_numeric": 4414
+            },
+            "Temperature (\u00b0C)": {
+              "min": 0.0,
+              "max": 33.5,
+              "mean": 25.943,
+              "count_numeric": 4414
+            }
+          },
+          "retraction_warning": false,
+          "notes": []
+        }
+      ],
+      "image_stats": null,
+      "total_size_mb": 6.9
+    },
+    "fwi-farm-data-india": {
+      "name": "fwi-farm-data-india",
+      "path": "/Users/dheerajkurupati/Desktop/aquaculture-ai/data/raw/fwi-farm-data-india",
+      "csv_files": [
+        {
+          "file_name": "water_quality_nellore_retracted.csv",
+          "relative_path": "/Users/dheerajkurupati/Desktop/aquaculture-ai/data/raw/fwi-farm-data-india/data/water_quality_nellore_retracted.csv",
+          "size_mb": 0.316,
+          "total_rows_sampled": 1136,
+          "column_count": 52,
+          "columns": [
+            "pond_id",
+            "region",
+            "Date of data collection",
+            "Time of data collection",
+            "Type",
+            "Is follow up",
+            "Is follow up possible",
+            "Reason follow up not possible",
+            "Group",
+            "Pond status",
+            "Equipment",
+            "Weather",
+            "DO (mg/L)",
+            "pH",
+            "Turbidity (in cm)",
+            "Ammonia\u2014TAN (NH3-N) (mg/L)",
+            "Ammonia\u2014TAN (NH3) (mg/L)",
+            "Ammonia\u2014NH3 (mg/L)",
+            "Temp (in \u00b0C)",
+            "TDS (ppt)",
+            "Alkalinity (mg/L)",
+            "Hardness (mg/L)",
+            "Water color",
+            "Is WQ in range?",
+            "Parameters out of range",
+            "Corrective actions requested",
+            "Corrective actions requested (other)",
+            "Corrective actions amount requested",
+            "Corrective actions implemented",
+            "Corrective actions implementation date",
+            "Corrective actions taken",
+            "Corrective actions taken (other)",
+            "Corrective actions taken (details)",
+            "Non-prescribed corrective actions taken",
+            "Reason not implemented",
+            "Water quality improved after corrective actions",
+            "Corrective action notes",
+            "Individuals air gulping",
+            "Individuals tail splashing",
+            "Dead fish",
+            "Notes (mortalities)",
+            "Self-initiated corrective actions taken",
+            "Self-initiated corrective actions implemented on (exact date)",
+            "Self-initiated corrective actions implemented (date range)",
+            "Self-initiated corrective actions notes",
+            "Feed amount (kg)",
+            "Stocking density (per acre)",
+            "Species",
+            "Weight",
+            "Notes",
+            "Have fish been helped",
+            "Corrective actions"
+          ],
+          "missing_counts": {
+            "pond_id": 0,
+            "region": 0,
+            "Date of data collection": 0,
+            "Time of data collection": 0,
+            "Type": 0,
+            "Is follow up": 0,
+            "Is follow up possible": 1076,
+            "Reason follow up not possible": 1136,
+            "Group": 0,
+            "Pond status": 0,
+            "Equipment": 0,
+            "Weather": 0,
+            "DO (mg/L)": 0,
+            "pH": 0,
+            "Turbidity (in cm)": 1110,
+            "Ammonia\u2014TAN (NH3-N) (mg/L)": 864,
+            "Ammonia\u2014TAN (NH3) (mg/L)": 831,
+            "Ammonia\u2014NH3 (mg/L)": 831,
+            "Temp (in \u00b0C)": 1,
+            "TDS (ppt)": 1102,
+            "Alkalinity (mg/L)": 1136,
+            "Hardness (mg/L)": 1136,
+            "Water color": 0,
+            "Is WQ in range?": 0,
+            "Parameters out of range": 1070,
+            "Corrective actions requested": 1070,
+            "Corrective actions requested (other)": 1136,
+            "Corrective actions amount requested": 1119,
+            "Corrective actions implemented": 1089,
+            "Corrective actions implementation date": 1090,
+            "Corrective actions taken": 1089,
+            "Corrective actions taken (other)": 1136,
+            "Corrective actions taken (details)": 1100,
+            "Non-prescribed corrective actions taken": 1136,
+            "Reason not implemented": 1136,
+            "Water quality improved after corrective actions": 1090,
+            "Corrective action notes": 1120,
+            "Individuals air gulping": 0,
+            "Individuals tail splashing": 0,
+            "Dead fish": 0,
+            "Notes (mortalities)": 1134,
+            "Self-initiated corrective actions taken": 999,
+            "Self-initiated corrective actions implemented on (exact date)": 1133,
+            "Self-initiated corrective actions implemented (date range)": 1001,
+            "Self-initiated corrective actions notes": 1135,
+            "Feed amount (kg)": 559,
+            "Stocking density (per acre)": 4,
+            "Species": 4,
+            "Weight": 9,
+            "Notes": 963,
+            "Have fish been helped": 0,
+            "Corrective actions": 1125
+          },
+          "numeric_ranges": {
+            "DO (mg/L)": {
+              "min": 0.6,
+              "max": 14.2,
+              "mean": 6.397,
+              "count_numeric": 1136
+            },
+            "pH": {
+              "min": 7.48,
+              "max": 9.78,
+              "mean": 8.127,
+              "count_numeric": 1136
+            },
+            "Temp (in \u00b0C)": {
+              "min": 24.1,
+              "max": 37.9,
+              "mean": 31.126,
+              "count_numeric": 1135
+            },
+            "Individuals air gulping": {
+              "min": 0.0,
+              "max": 800.0,
+              "mean": 0.722,
+              "count_numeric": 1136
+            },
+            "Individuals tail splashing": {
+              "min": 0.0,
+              "max": 48.0,
+              "mean": 0.594,
+              "count_numeric": 1136
+            },
+            "Dead fish": {
+              "min": 0.0,
+              "max": 15.0,
+              "mean": 0.07,
+              "count_numeric": 1136
+            },
+            "Feed amount (kg)": {
+              "min": 5.0,
+              "max": 2100.0,
+              "mean": 124.835,
+              "count_numeric": 577
+            },
+            "Stocking density (per acre)": {
+              "min": 848.0,
+              "max": 46512.0,
+              "mean": 3853.14,
+              "count_numeric": 1132
+            },
+            "Weight": {
+              "min": 5.0,
+              "max": 1000.0,
+              "mean": 505.075,
+              "count_numeric": 1127
+            }
+          },
+          "retraction_warning": true,
+          "notes": [
+            "Warning: Path/file indicates Nellore / retracted measurements. Must be excluded or flagged."
+          ]
+        },
+        {
+          "file_name": "stocking_harvest.csv",
+          "relative_path": "/Users/dheerajkurupati/Desktop/aquaculture-ai/data/raw/fwi-farm-data-india/data/stocking_harvest.csv",
+          "size_mb": 0.374,
+          "total_rows_sampled": 1699,
+          "column_count": 48,
+          "columns": [
+            "pond_id",
+            "region",
+            "Event date",
+            "Initial entry",
+            "Pond status",
+            "Type",
+            "Logged by",
+            "Data verification method",
+            "Data verified by",
+            "Data verification notes",
+            "Lifecycle",
+            "Current fish stocking density per acre",
+            "Current shrimp stocking density per acre",
+            "Species",
+            "Species ratio",
+            "Reported target weight in grams",
+            "Communicated stock density limit",
+            "Average fish weight (in grams)",
+            "Average weight of Catla (Catla catla) (in grams)",
+            "Average weight of Rohu (Labeo rohita) (in grams)",
+            "Average weight of Mrigal (Cirrhinus cirrhosus) (in grams)",
+            "Average weight of Grass Carp (Ctenopharyngodon idella) (in grams)",
+            "Average weight of Common Carp (Cyprinus carpio) (in grams)",
+            "Average weight of Roopchand (in grams)",
+            "Average weight of Whiteleg Shrimp (Litopenaeus vannamei) (in grams)",
+            "Average weight of Pangasius (in grams)",
+            "Intended fish stocking density (per acre)",
+            "Intended fish stocking density (entire pond)",
+            "Actual fish stocking density (per acre)",
+            "Fish stocking density (entire pond)",
+            "Fish purchases diverted",
+            "Intended shrimp stocking density (per acre)",
+            "Intended shrimp stocking density (entire pond)",
+            "Actual shrimp stocking density (per acre)",
+            "Actual shrimp stocking density (entire pond)",
+            "Shrimp purchases diverted",
+            "Did the farmer do pond preparation?",
+            "Explain what the farmer did for pond preparation",
+            "Harvest reason",
+            "Fish harvested (total, in kg)",
+            "Shrimp harvested (total, in kg)",
+            "Fish left in the pond (total, in individuals)",
+            "Shrimp left in the pond (total, in individuals)",
+            "Is the farmer planning to do pond preparation?",
+            "Explain what the farmer is planning to do for pond preparation",
+            "Notes",
+            "Lifecycle is updated accordingly on the master doc",
+            "Created at"
+          ],
+          "missing_counts": {
+            "pond_id": 0,
+            "region": 0,
+            "Event date": 0,
+            "Initial entry": 0,
+            "Pond status": 85,
+            "Type": 0,
+            "Logged by": 186,
+            "Data verification method": 846,
+            "Data verified by": 1699,
+            "Data verification notes": 1699,
+            "Lifecycle": 786,
+            "Current fish stocking density per acre": 36,
+            "Current shrimp stocking density per acre": 1495,
+            "Species": 154,
+            "Species ratio": 983,
+            "Reported target weight in grams": 1327,
+            "Communicated stock density limit": 1331,
+            "Average fish weight (in grams)": 400,
+            "Average weight of Catla (Catla catla) (in grams)": 1608,
+            "Average weight of Rohu (Labeo rohita) (in grams)": 1379,
+            "Average weight of Mrigal (Cirrhinus cirrhosus) (in grams)": 1699,
+            "Average weight of Grass Carp (Ctenopharyngodon idella) (in grams)": 1698,
+            "Average weight of Common Carp (Cyprinus carpio) (in grams)": 1699,
+            "Average weight of Roopchand (in grams)": 1678,
+            "Average weight of Whiteleg Shrimp (Litopenaeus vannamei) (in grams)": 1699,
+            "Average weight of Pangasius (in grams)": 1699,
+            "Intended fish stocking density (per acre)": 882,
+            "Intended fish stocking density (entire pond)": 1311,
+            "Actual fish stocking density (per acre)": 927,
+            "Fish stocking density (entire pond)": 1311,
+            "Fish purchases diverted": 1006,
+            "Intended shrimp stocking density (per acre)": 1674,
+            "Intended shrimp stocking density (entire pond)": 1698,
+            "Actual shrimp stocking density (per acre)": 1667,
+            "Actual shrimp stocking density (entire pond)": 1698,
+            "Shrimp purchases diverted": 1697,
+            "Did the farmer do pond preparation?": 1011,
+            "Explain what the farmer did for pond preparation": 1499,
+            "Harvest reason": 929,
+            "Fish harvested (total, in kg)": 1067,
+            "Shrimp harvested (total, in kg)": 1661,
+            "Fish left in the pond (total, in individuals)": 1074,
+            "Shrimp left in the pond (total, in individuals)": 1653,
+            "Is the farmer planning to do pond preparation?": 1000,
+            "Explain what the farmer is planning to do for pond preparation": 1457,
+            "Notes": 1422,
+            "Lifecycle is updated accordingly on the master doc": 1246,
+            "Created at": 0
+          },
+          "numeric_ranges": {
+            "Current fish stocking density per acre": {
+              "min": 0.0,
+              "max": 235294.0,
+              "mean": 5075.207,
+              "count_numeric": 1663
+            },
+            "Average fish weight (in grams)": {
+              "min": 1.0,
+              "max": 2400.0,
+              "mean": 497.42,
+              "count_numeric": 1299
+            },
+            "Intended fish stocking density (per acre)": {
+              "min": 700.0,
+              "max": 235294.0,
+              "mean": 8836.847,
+              "count_numeric": 816
+            },
+            "Actual fish stocking density (per acre)": {
+              "min": 440.0,
+              "max": 235294.0,
+              "mean": 9082.841,
+              "count_numeric": 772
+            },
+            "Fish purchases diverted": {
+              "min": 0.0,
+              "max": 15637.0,
+              "mean": 116.369,
+              "count_numeric": 693
+            },
+            "Did the farmer do pond preparation?": {
+              "min": 0.0,
+              "max": 1.0,
+              "mean": 0.271,
+              "count_numeric": 543
+            },
+            "Fish harvested (total, in kg)": {
+              "min": 140.0,
+              "max": 5000000.0,
+              "mean": 44812.46,
+              "count_numeric": 615
+            },
+            "Fish left in the pond (total, in individuals)": {
+              "min": 0.0,
+              "max": 400000.0,
+              "mean": 6462.54,
+              "count_numeric": 624
+            },
+            "Is the farmer planning to do pond preparation?": {
+              "min": 0.0,
+              "max": 1.0,
+              "mean": 0.355,
+              "count_numeric": 529
+            }
+          },
+          "retraction_warning": false,
+          "notes": []
+        },
+        {
+          "file_name": "water_quality.csv",
+          "relative_path": "/Users/dheerajkurupati/Desktop/aquaculture-ai/data/raw/fwi-farm-data-india/data/water_quality.csv",
+          "size_mb": 3.142,
+          "total_rows_sampled": 12431,
+          "column_count": 53,
+          "columns": [
+            "pond_id",
+            "region",
+            "Date of data collection",
+            "Time of data collection",
+            "Type",
+            "Is follow up",
+            "Is follow up possible",
+            "Reason follow up not possible",
+            "Group",
+            "Pond status",
+            "Observer",
+            "Equipment",
+            "Weather",
+            "DO (mg/L)",
+            "pH",
+            "Turbidity (in cm)",
+            "Ammonia\u2014TAN (NH3-N) (mg/L)",
+            "Ammonia\u2014TAN (NH3) (mg/L)",
+            "Ammonia\u2014NH3 (mg/L)",
+            "Temp (in \u00b0C)",
+            "TDS (ppt)",
+            "Alkalinity (mg/L)",
+            "Hardness (mg/L)",
+            "Water color",
+            "Is WQ in range?",
+            "Parameters out of range",
+            "Corrective actions requested",
+            "Corrective actions requested (other)",
+            "Corrective actions amount requested",
+            "Corrective actions implemented",
+            "Corrective actions implementation date",
+            "Corrective actions taken",
+            "Corrective actions taken (other)",
+            "Corrective actions taken (details)",
+            "Non-prescribed corrective actions taken",
+            "Reason not implemented",
+            "Water quality improved after corrective actions",
+            "Corrective action notes",
+            "Individuals air gulping",
+            "Individuals tail splashing",
+            "Dead fish",
+            "Notes (mortalities)",
+            "Self-initiated corrective actions taken",
+            "Self-initiated corrective actions implemented on (exact date)",
+            "Self-initiated corrective actions implemented (date range)",
+            "Self-initiated corrective actions notes",
+            "Feed amount (kg)",
+            "Stocking density (per acre)",
+            "Species",
+            "Weight",
+            "Notes",
+            "Have fish been helped",
+            "Corrective actions"
+          ],
+          "missing_counts": {
+            "pond_id": 0,
+            "region": 0,
+            "Date of data collection": 0,
+            "Time of data collection": 0,
+            "Type": 0,
+            "Is follow up": 0,
+            "Is follow up possible": 4375,
+            "Reason follow up not possible": 4991,
+            "Group": 0,
+            "Pond status": 0,
+            "Observer": 0,
+            "Equipment": 0,
+            "Weather": 9,
+            "DO (mg/L)": 9,
+            "pH": 9,
+            "Turbidity (in cm)": 5000,
+            "Ammonia\u2014TAN (NH3-N) (mg/L)": 4041,
+            "Ammonia\u2014TAN (NH3) (mg/L)": 3341,
+            "Ammonia\u2014NH3 (mg/L)": 3340,
+            "Temp (in \u00b0C)": 12,
+            "TDS (ppt)": 5000,
+            "Alkalinity (mg/L)": 5000,
+            "Hardness (mg/L)": 5000,
+            "Water color": 9,
+            "Is WQ in range?": 0,
+            "Parameters out of range": 4473,
+            "Corrective actions requested": 4702,
+            "Corrective actions requested (other)": 4999,
+            "Corrective actions amount requested": 4862,
+            "Corrective actions implemented": 4677,
+            "Corrective actions implementation date": 4707,
+            "Corrective actions taken": 4706,
+            "Corrective actions taken (other)": 4997,
+            "Corrective actions taken (details)": 4728,
+            "Non-prescribed corrective actions taken": 5000,
+            "Reason not implemented": 4957,
+            "Water quality improved after corrective actions": 4605,
+            "Corrective action notes": 4996,
+            "Individuals air gulping": 9,
+            "Individuals tail splashing": 9,
+            "Dead fish": 9,
+            "Notes (mortalities)": 4972,
+            "Self-initiated corrective actions taken": 4117,
+            "Self-initiated corrective actions implemented on (exact date)": 4745,
+            "Self-initiated corrective actions implemented (date range)": 4238,
+            "Self-initiated corrective actions notes": 4809,
+            "Feed amount (kg)": 2383,
+            "Stocking density (per acre)": 10,
+            "Species": 20,
+            "Weight": 1083,
+            "Notes": 4552,
+            "Have fish been helped": 0,
+            "Corrective actions": 4949
+          },
+          "numeric_ranges": {
+            "DO (mg/L)": {
+              "min": 0.1,
+              "max": 26.0,
+              "mean": 6.839,
+              "count_numeric": 4991
+            },
+            "pH": {
+              "min": 6.71,
+              "max": 9.32,
+              "mean": 8.248,
+              "count_numeric": 4991
+            },
+            "Temp (in \u00b0C)": {
+              "min": 21.4,
+              "max": 37.8,
+              "mean": 28.922,
+              "count_numeric": 4988
+            },
+            "Individuals air gulping": {
+              "min": 0.0,
+              "max": 10000.0,
+              "mean": 8.489,
+              "count_numeric": 4991
+            },
+            "Individuals tail splashing": {
+              "min": 0.0,
+              "max": 35.0,
+              "mean": 0.217,
+              "count_numeric": 4991
+            },
+            "Dead fish": {
+              "min": 0.0,
+              "max": 2717.0,
+              "mean": 1.97,
+              "count_numeric": 4991
+            },
+            "Stocking density (per acre)": {
+              "min": 0.0,
+              "max": 235294.0,
+              "mean": 10705.593,
+              "count_numeric": 4990
+            },
+            "Weight": {
+              "min": 4.0,
+              "max": 1800.0,
+              "mean": 547.235,
+              "count_numeric": 3917
+            }
+          },
+          "retraction_warning": false,
+          "notes": []
+        },
+        {
+          "file_name": "dropouts.csv",
+          "relative_path": "/Users/dheerajkurupati/Desktop/aquaculture-ai/data/raw/fwi-farm-data-india/data/dropouts.csv",
+          "size_mb": 0.019,
+          "total_rows_sampled": 128,
+          "column_count": 8,
+          "columns": [
+            "pond_id",
+            "region",
+            "Date of drop out",
+            "Added by",
+            "Tenancy type",
+            "Pond measurements",
+            "Reason",
+            "Further details on reason"
+          ],
+          "missing_counts": {
+            "pond_id": 0,
+            "region": 0,
+            "Date of drop out": 0,
+            "Added by": 0,
+            "Tenancy type": 27,
+            "Pond measurements": 0,
+            "Reason": 0,
+            "Further details on reason": 2
+          },
+          "numeric_ranges": {
+            "Pond measurements": {
+              "min": 0.0,
+              "max": 111.0,
+              "mean": 29.773,
+              "count_numeric": 128
+            }
+          },
+          "retraction_warning": false,
+          "notes": []
+        },
+        {
+          "file_name": "enrolled_ponds.csv",
+          "relative_path": "/Users/dheerajkurupati/Desktop/aquaculture-ai/data/raw/fwi-farm-data-india/data/enrolled_ponds.csv",
+          "size_mb": 0.079,
+          "total_rows_sampled": 324,
+          "column_count": 20,
+          "columns": [
+            "pond_id",
+            "region",
+            "Date of data collection",
+            "Enrollment mechanism",
+            "Added by",
+            "Property area in acres",
+            "Pond area in acres",
+            "Depth in meters",
+            "Status",
+            "Measurements",
+            "Culture change",
+            "Equipment",
+            "Existing practices",
+            "Notes (existing practices)",
+            "Fertilizers used",
+            "Feed type",
+            "Feed source",
+            "Feed brand or name",
+            "Fish source (e.g. hatchery name)",
+            "Notes"
+          ],
+          "missing_counts": {
+            "pond_id": 0,
+            "region": 0,
+            "Date of data collection": 0,
+            "Enrollment mechanism": 45,
+            "Added by": 23,
+            "Property area in acres": 0,
+            "Pond area in acres": 47,
+            "Depth in meters": 0,
+            "Status": 4,
+            "Measurements": 0,
+            "Culture change": 253,
+            "Equipment": 55,
+            "Existing practices": 12,
+            "Notes (existing practices)": 241,
+            "Fertilizers used": 50,
+            "Feed type": 4,
+            "Feed source": 2,
+            "Feed brand or name": 233,
+            "Fish source (e.g. hatchery name)": 9,
+            "Notes": 300
+          },
+          "numeric_ranges": {
+            "Property area in acres": {
+              "min": 0.25,
+              "max": 60.0,
+              "mean": 15.275,
+              "count_numeric": 324
+            },
+            "Pond area in acres": {
+              "min": 0.13,
+              "max": 54.0,
+              "mean": 14.255,
+              "count_numeric": 277
+            },
+            "Depth in meters": {
+              "min": 1.0,
+              "max": 11.0,
+              "mean": 1.91,
+              "count_numeric": 324
+            },
+            "Measurements": {
+              "min": 0.0,
+              "max": 170.0,
+              "mean": 41.867,
+              "count_numeric": 324
+            }
+          },
+          "retraction_warning": false,
+          "notes": []
+        }
+      ],
+      "image_stats": null,
+      "total_size_mb": 4.78
+    }
+  }
+}

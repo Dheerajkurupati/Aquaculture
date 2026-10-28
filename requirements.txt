@@ -1,0 +1,24 @@
+# Core Scientific & Data Processing
+numpy>=1.26.0,<2.2.0
+pandas>=2.2.0,<3.0.0
+scikit-learn>=1.4.0,<1.7.0
+scipy>=1.12.0
+
+# Visualization & Charts
+matplotlib>=3.8.0
+plotly>=5.20.0
+
+# Computer Vision & Image Processing
+Pillow>=10.2.0
+opencv-python>=4.9.0.80
+
+# Web API & Dashboard
+fastapi>=0.110.0
+uvicorn>=0.28.0
+python-multipart>=0.0.9
+streamlit>=1.32.0
+requests>=2.31.0
+python-dotenv>=1.0.1
+
+# Testing & Utilities
+pytest>=8.0.0

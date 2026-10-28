@@ -1,0 +1,7 @@
+path: /Users/dheerajkurupati/Desktop/aquaculture-ai/data/raw/depond_fi/Annotated underwater fish detection dataset from pond environments/Etroplus_maculatus
+train: Train/images
+val: Valid/images
+test: Test/images
+
+names:
+  0: fish
