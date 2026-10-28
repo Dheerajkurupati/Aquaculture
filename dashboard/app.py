@@ -1,13 +1,13 @@
 """
 AI-Powered Smart Aquaculture Decision Support System
-Farmer Dashboard & Decision Cockpit
+Simple Farmer Dashboard (As specified in MAJOR PROJECT.docx)
 """
 
 import sys
 from pathlib import Path
 from datetime import datetime
 
-# Automatically ensure 'src' is in sys.path regardless of how dashboard is launched
+# Ensure 'src' is in path
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
 _SRC_DIR = _PROJECT_ROOT / "src"
 if str(_SRC_DIR) not in sys.path:
@@ -18,584 +18,242 @@ import pandas as pd
 import numpy as np
 import cv2
 from PIL import Image
-import plotly.express as px
 
-# Import backend modules
-from aquaculture.config import (
-    WATER_QUALITY_THRESHOLDS,
-    CONFIDENCE_THRESHOLD_DETECTION,
-    CONFIDENCE_THRESHOLD_DISEASE,
-    FEEDING_RATES_PERCENT,
-    DISEASE_CLASSES,
-    SAMPLE_DATA_DIR
-)
-from aquaculture.water_quality.validation import validate_single_reading, validate_water_csv
-from aquaculture.water_quality.alerts import evaluate_water_quality_risk
-from aquaculture.water_quality.analysis import compute_water_summary_metrics, build_parameter_trend_chart
-from aquaculture.water_quality.prediction import train_baseline_forecaster, forecast_next_reading
+# Import core modules
 from aquaculture.vision.detection import detect_fish_in_image
-from aquaculture.vision.counting import count_fish_in_video
 from aquaculture.vision.disease import classify_fish_health
-from aquaculture.vision.biomass import (
-    estimate_fish_length_cm,
-    estimate_weight_from_length,
-    calculate_pond_biomass,
-    calculate_feed_recommendation,
-    SPECIES_LENGTH_WEIGHT_COEFFICIENTS
-)
+from aquaculture.vision.biomass import estimate_weight_from_length, calculate_pond_biomass, calculate_feed_recommendation
+from aquaculture.water_quality.validation import validate_single_reading
+from aquaculture.water_quality.alerts import evaluate_water_quality_risk
 from aquaculture.decision.rules import generate_smart_decision_support
-from aquaculture.database.db import (
-    init_db,
-    save_water_reading,
-    get_recent_water_readings,
-    save_vision_analysis,
-    get_recent_vision_analyses
-)
 
-# Page configuration
+# Page setup
 st.set_page_config(
-    page_title="AquaAI - Smart Aquaculture Cockpit",
+    page_title="Smart Aquaculture System",
     page_icon="🐟",
-    layout="wide",
-    initial_sidebar_state="expanded"
+    layout="wide"
 )
 
-# Ensure database is initialized
-init_db()
-
-# Custom CSS for styling
+# Custom minimal styling
 st.markdown("""
 <style>
-    .main-header {
-        font-size: 2.1rem;
+    .title-text {
+        font-size: 2rem;
         font-weight: 700;
-        color: #1A365D;
+        color: #1E3A8A;
         margin-bottom: 0.2rem;
     }
-    .sub-header {
-        font-size: 1.05rem;
-        color: #4A5568;
+    .subtitle-text {
+        font-size: 1rem;
+        color: #4B5563;
         margin-bottom: 1.5rem;
     }
-    .card-metric {
-        background-color: #F7FAFC;
-        border: 1px solid #E2E8F0;
-        border-radius: 8px;
-        padding: 14px;
-        text-align: center;
-        box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    .section-card {
+        background-color: #F9FAFB;
+        border: 1px solid #E5E7EB;
+        border-radius: 10px;
+        padding: 16px;
+        margin-bottom: 15px;
     }
-    .status-badge {
-        display: inline-block;
-        padding: 6px 14px;
-        border-radius: 20px;
-        font-weight: 600;
-        font-size: 0.95rem;
+    .metric-box {
+        background-color: white;
+        border: 1px solid #E5E7EB;
+        border-radius: 8px;
+        padding: 12px;
+        text-align: center;
     }
 </style>
 """, unsafe_allow_html=True)
 
-# ----------------- SIDEBAR CONTROLS -----------------
-with st.sidebar:
-    st.image("https://img.icons8.com/fluency/96/fish.png", width=64)
-    st.title("AquaAI Cockpit")
-    st.caption("AI-Powered Decision Support Prototype")
-    st.divider()
+st.markdown('<div class="title-text">🐟 Smart Aquaculture Decision Support System</div>', unsafe_allow_html=True)
+st.markdown('<div class="subtitle-text">Monitor Fish Health, Count Fish, Track Water Quality & Receive AI Feeding Guidance</div>', unsafe_allow_html=True)
 
-    selected_species = st.selectbox(
-        "Farmed Species",
-        options=list(SPECIES_LENGTH_WEIGHT_COEFFICIENTS.keys()),
-        index=0
-    )
+# Top 2 Columns Layout: Left = Fish Monitoring, Right = Water Quality
+col_left, col_right = st.columns([1, 1], gap="medium")
 
-    selected_life_stage = st.selectbox(
-        "Life Stage",
-        options=["fingerling", "juvenile", "growout", "adult"],
-        index=2
-    )
+# ================= 1. FISH MONITORING =================
+with col_left:
+    st.markdown("### 📷 Feature 1: Fish Monitoring")
+    st.caption("AI detects fish, counts them, screens visible health, and estimates biomass.")
 
-    pond_identifier = st.text_input("Pond Identifier", value="Pond_A1")
-
-    st.divider()
-    st.markdown("### Detection Settings")
-    conf_detect = st.slider("Fish Detection Confidence", 0.15, 0.90, 0.35, 0.05)
-    conf_disease = st.slider("Disease Reporting Threshold", 0.40, 0.95, 0.60, 0.05)
-
-    st.divider()
-    st.caption("Designed for Apple Silicon M3 (Local Inference)")
-
-# ----------------- SESSION STATE MANAGEMENT -----------------
-if "current_water" not in st.session_state:
-    st.session_state.current_water = {
-        "temperature": 28.5,
-        "ph": 7.6,
-        "dissolved_oxygen": 5.4,
-        "ammonia": 0.03,
-        "turbidity": 32.0,
-        "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    }
-
-if "latest_vision" not in st.session_state:
-    st.session_state.latest_vision = {
-        "fish_count": 0,
-        "mean_confidence": 0.0,
-        "disease_prediction": "Healthy Fish",
-        "disease_confidence": 0.0,
-        "disease_inconclusive": False,
-        "annotated_image": None
-    }
-
-# ----------------- MAIN TABS -----------------
-st.markdown('<div class="main-header">Smart Aquaculture Decision Support System</div>', unsafe_allow_html=True)
-st.markdown('<div class="sub-header">Multi-Modal Computer Vision, Water-Quality Telemetry & Explainable Decision Support</div>', unsafe_allow_html=True)
-
-tabs = st.tabs([
-    "📊 Overview & Status",
-    "🐟 Fish Monitoring & Vision",
-    "💧 Water Quality & Prediction",
-    "💡 Smart Decision Engine",
-    "📜 History & Reports"
-])
-
-# ================= TAB 1: OVERVIEW & STATUS =================
-with tabs[0]:
-    # Evaluate current state
-    current_water = st.session_state.current_water
-    current_vision = st.session_state.latest_vision
-
-    decision_res = generate_smart_decision_support(
-        water_readings=current_water,
-        vision_results=current_vision,
-        species=selected_species,
-        life_stage=selected_life_stage
-    )
-
-    # Top Status Banner
-    st.markdown(
-        f"""
-        <div style="background-color: {decision_res['banner_color']}; color: white; padding: 12px 20px; border-radius: 8px; font-size: 1.15rem; font-weight: 600; margin-bottom: 18px;">
-            {decision_res['banner']} — Composite Risk Score: {decision_res['composite_risk_score']}/100
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
-
-    # Water Parameter Snapshot Cards
-    col1, col2, col3, col4, col5 = st.columns(5)
+    input_mode = st.radio("Choose Input:", ["Use Test Sample Image", "Upload My Own Image"], horizontal=True)
     
-    with col1:
-        val = current_water.get("temperature")
-        st.metric("Temperature", f"{val} °C" if val else "N/A", delta="Optimal (24-32°C)" if 24 <= (val or 0) <= 32 else "Out of Range", delta_color="normal" if 24 <= (val or 0) <= 32 else "inverse")
-    with col2:
-        val = current_water.get("ph")
-        st.metric("pH", f"{val}" if val else "N/A", delta="Safe (6.5-8.5)" if 6.5 <= (val or 0) <= 8.5 else "Abnormal", delta_color="normal" if 6.5 <= (val or 0) <= 8.5 else "inverse")
-    with col3:
-        val = current_water.get("dissolved_oxygen")
-        st.metric("Dissolved Oxygen", f"{val} mg/L" if val else "N/A", delta="Safe (≥ 5.0)" if (val or 0) >= 5.0 else ("CRITICAL" if (val or 0) < 3.0 else "Sub-optimal"), delta_color="normal" if (val or 0) >= 5.0 else "inverse")
-    with col4:
-        val = current_water.get("ammonia")
-        st.metric("Ammonia (TAN)", f"{val} mg/L" if val else "N/A", delta="Safe (< 0.05)" if (val or 0) <= 0.05 else "ELEVATED", delta_color="normal" if (val or 0) <= 0.05 else "inverse")
-    with col5:
-        val = current_water.get("turbidity")
-        st.metric("Turbidity", f"{val} NTU" if val else "N/A", delta="Safe (< 50)" if (val or 0) <= 50 else "High", delta_color="normal" if (val or 0) <= 50 else "inverse")
-
-    st.divider()
-
-    # Two column overview: Vision summary + Prioritized actions
-    o_col1, o_col2 = st.columns([1, 1])
-
-    with o_col1:
-        st.subheader("Latest Fish Monitoring Insights")
-        if current_vision.get("fish_count", 0) > 0:
-            st.success(f"**Fish Detected:** {current_vision['fish_count']} fish (Mean Conf: {current_vision['mean_confidence']:.2f})")
-            disease_pred = current_vision.get("disease_prediction", "Healthy Fish")
-            disease_conf = current_vision.get("disease_confidence", 0.0)
-            if disease_pred == "Healthy Fish":
-                st.info(f"**Health Screening:** No visible lesions detected ({disease_conf:.2f} conf)")
-            else:
-                st.warning(f"**Possible Visible Abnormality:** {disease_pred} ({disease_conf:.2f} conf)")
+    img_to_run = None
+    if input_mode == "Use Test Sample Image":
+        sample_pick = st.selectbox("Select Pond Sample Image:", [
+            "Sample 1: South Indian Pond (Orange Chromide)",
+            "Sample 2: Medium Density Pond",
+            "Sample 3: Surface Feeding Activity"
+        ])
+        if "Sample 1" in sample_pick:
+            img_to_run = "data/sample/fish_images/pond_fish_sample1.jpg"
+        elif "Sample 2" in sample_pick:
+            img_to_run = "data/sample/fish_images/pond_fish_sample2.jpg"
         else:
-            st.info("No fish image analyzed in current session. Upload an image in the 'Fish Monitoring' tab or load a test sample.")
-
-    with o_col2:
-        st.subheader("Immediate Action Checklist")
-        actions = decision_res.get("prioritized_action_items", [])
-        if actions:
-            for act in actions:
-                st.markdown(f"- 📋 **{act}**")
-        else:
-            st.write("All parameters optimal. Continue scheduled feeding and aeration checks.")
-
-# ================= TAB 2: FISH MONITORING & VISION =================
-with tabs[1]:
-    st.subheader("Fish Detection, Counting & Health Abnormality Screening")
-
-    v_mode = st.radio("Input Source", ["Upload Image / Choose Sample", "Upload Video Stream"], horizontal=True)
-
-    if v_mode == "Upload Image / Choose Sample":
-        img_col1, img_col2 = st.columns([1, 1])
-        
-        with img_col1:
-            sample_choice = st.selectbox(
-                "Quick Test with Sample Dataset Images",
-                ["None (Upload My Own)", "Sample 1: Dense Pond Cluster (South India)", "Sample 2: Medium Density Pond", "Sample 3: Surface Feeding Activity"]
-            )
-
-            uploaded_file = st.file_uploader("Or Upload Fish Image", type=["jpg", "jpeg", "png"])
-
-            image_to_process = None
-            if sample_choice == "Sample 1: Dense Pond Cluster (South India)":
-                image_to_process = "data/sample/fish_images/pond_fish_sample1.jpg"
-            elif sample_choice == "Sample 2: Medium Density Pond":
-                image_to_process = "data/sample/fish_images/pond_fish_sample2.jpg"
-            elif sample_choice == "Sample 3: Surface Feeding Activity":
-                image_to_process = "data/sample/fish_images/pond_fish_sample3.jpg"
-            elif uploaded_file is not None:
-                image_to_process = Image.open(uploaded_file)
-
-            # Calibration input for physical size & biomass
-            st.markdown("#### Optional Length & Biomass Calibration")
-            use_calibration = st.checkbox("Enable Physical Scale Calibration", value=False)
-            pixels_per_cm = None
-            if use_calibration:
-                pixels_per_cm = st.number_input("Pixels per Centimeter (px/cm)", min_value=1.0, max_value=200.0, value=12.0, step=0.5)
-                st.caption("Tip: Measure a known reference marker (e.g. 10 cm plate or aerator float) in the camera field of view.")
-
-        with img_col2:
-            if image_to_process is not None:
-                # Run Detection
-                with st.spinner("Running YOLOv8 fish detector..."):
-                    det_result = detect_fish_in_image(image_to_process, confidence_threshold=conf_detect)
-
-                # Run Disease Classification
-                with st.spinner("Evaluating visible health abnormalities..."):
-                    disease_result = classify_fish_health(image_to_process, confidence_threshold=conf_disease)
-
-                if det_result.get("success"):
-                    st.image(
-                        cv2.cvtColor(det_result["annotated_image_bgr"], cv2.COLOR_BGR2RGB),
-                        caption=f"Detections: {det_result['fish_count']} fish identified",
-                        use_container_width=True
-                    )
-
-                    # Update session state
-                    st.session_state.latest_vision = {
-                        "fish_count": det_result["fish_count"],
-                        "mean_confidence": det_result["mean_confidence"],
-                        "disease_prediction": disease_result.get("predicted_class", "Healthy Fish"),
-                        "disease_confidence": disease_result.get("confidence", 0.0),
-                        "disease_inconclusive": disease_result.get("is_inconclusive", False),
-                        "annotated_image": det_result["annotated_image_bgr"]
-                    }
-
-                    # Metrics Row
-                    m1, m2, m3 = st.columns(3)
-                    m1.metric("Fish Counted", det_result["fish_count"])
-                    m2.metric("Mean Confidence", f"{det_result['mean_confidence']:.2f}")
-                    m3.metric("Screening Result", disease_result["predicted_class"])
-
-                    # Disease Probabilities Distribution
-                    st.markdown("##### Disease Classification Softmax Distribution")
-                    probs_df = pd.DataFrame([
-                        {"Condition": k, "Probability": v}
-                        for k, v in disease_result["class_probabilities"].items()
-                    ])
-                    fig_probs = px.bar(
-                        probs_df, x="Probability", y="Condition", orientation="h",
-                        color="Probability", color_continuous_scale="Blues", range_x=[0, 1]
-                    )
-                    fig_probs.update_layout(height=200, margin=dict(l=20, r=20, t=10, b=20))
-                    st.plotly_chart(fig_probs, use_container_width=True)
-
-                    st.info(f"ℹ️ **Advisory:** {disease_result['advisory']}")
-                    st.caption(disease_result["disclaimer"])
-
-                    # Biomass Calculation Section
-                    if det_result["fish_count"] > 0:
-                        st.divider()
-                        st.markdown("#### Biomass & Size Estimation")
-                        
-                        # Get median pixel length from detections
-                        pixel_lengths = [d["pixel_length"] for d in det_result["detections"]]
-                        median_px = float(np.median(pixel_lengths)) if pixel_lengths else 0.0
-                        
-                        length_res = estimate_fish_length_cm(median_px, pixels_per_cm)
-                        if length_res["calibrated"]:
-                            est_length_cm = length_res["length_cm"]
-                            weight_res = estimate_weight_from_length(est_length_cm, species=selected_species)
-                            biomass_res = calculate_pond_biomass(det_result["fish_count"], weight_res["estimated_weight_kg"])
-                            
-                            b1, b2, b3 = st.columns(3)
-                            b1.metric("Est. Median Length", f"{est_length_cm} cm")
-                            b2.metric("Est. Mean Weight", f"{weight_res['estimated_weight_grams']:.1f} g")
-                            b3.metric("Est. Total Biomass", f"{biomass_res['total_biomass_kg']} kg")
-                            st.caption(f"Calculated via allometric growth equation: {weight_res['formula']} ({weight_res['citation']}).")
-                        else:
-                            st.warning(f"Median bounding-box dimension: {median_px:.1f} px. {length_res['warning']}")
-                else:
-                    st.error(det_result.get("error", "Failed to process image."))
-            else:
-                st.info("Select a sample image from the dropdown or upload an image to view detection results.")
-
+            img_to_run = "data/sample/fish_images/pond_fish_sample3.jpg"
     else:
-        # Video Stream Mode
-        st.markdown("#### Sampled Video Analysis")
-        st.write("Extracts keyframes at regular intervals, evaluates simultaneous fish density, and computes conservative population lower bounds.")
-        uploaded_video = st.file_uploader("Upload Underwater Video (MP4 / AVI / MOV)", type=["mp4", "avi", "mov"])
-        sample_interval = st.slider("Sampling Interval (Process 1 frame every N frames)", 5, 60, 20)
+        uploaded_img = st.file_uploader("Upload Fish Photo (JPG/PNG)", type=["jpg", "jpeg", "png"])
+        if uploaded_img:
+            img_to_run = Image.open(uploaded_img)
 
-        if uploaded_video is not None:
-            # Save uploaded video temporarily
-            tfile = Path("temp_uploaded_video.mp4")
-            tfile.write_bytes(uploaded_video.read())
+    # Process Vision
+    fish_count = 0
+    disease_name = "Healthy Fish"
+    disease_confidence = 0.90
+    est_biomass_kg = 0.0
 
-            with st.spinner("Processing video frames..."):
-                vid_res = count_fish_in_video(tfile, sample_interval_frames=sample_interval)
+    if img_to_run is not None:
+        det = detect_fish_in_image(img_to_run, confidence_threshold=0.35)
+        dis = classify_fish_health(img_to_run, confidence_threshold=0.55)
 
-            if vid_res.get("success"):
-                st.success("Video processed successfully!")
-                c1, c2, c3, c4 = st.columns(4)
-                c1.metric("Total Frames", vid_res["total_video_frames"])
-                c2.metric("Sampled Frames", vid_res["sampled_frames_count"])
-                c3.metric("Peak Simultaneous Fish", vid_res["peak_simultaneous_count"])
-                c4.metric("Mean Count / Frame", vid_res["mean_count_per_frame"])
+        if det.get("success"):
+            fish_count = det["fish_count"]
+            disease_name = dis.get("predicted_class", "Healthy Fish")
+            disease_confidence = dis.get("confidence", 0.0)
 
-                if vid_res.get("best_frame_annotated_bgr") is not None:
-                    st.image(
-                        cv2.cvtColor(vid_res["best_frame_annotated_bgr"], cv2.COLOR_BGR2RGB),
-                        caption=f"Frame #{vid_res['peak_frame_number']} with Peak Simultaneous Count: {vid_res['peak_simultaneous_count']} fish",
-                        use_container_width=True
-                    )
-
-                # Timeline chart
-                tl_df = pd.DataFrame({
-                    "Sampled Frame": vid_res["sampled_frame_indices"],
-                    "Fish Count": vid_res["frame_counts_timeline"]
-                })
-                fig_tl = px.line(tl_df, x="Sampled Frame", y="Fish Count", title="Fish Count Across Sampled Frames", markers=True)
-                st.plotly_chart(fig_tl, use_container_width=True)
-
-                st.warning(vid_res["methodology_and_limitations"])
-            else:
-                st.error(vid_res.get("error"))
-
-            if tfile.exists():
-                tfile.unlink()
-
-# ================= TAB 3: WATER QUALITY & PREDICTION =================
-with tabs[2]:
-    st.subheader("Water Quality Telemetry, Anomaly Detection & AI Forecasting")
-
-    wq_sub1, wq_sub2 = st.tabs(["Manual Reading Entry", "Historical CSV Upload & Forecasting"])
-
-    with wq_sub1:
-        st.markdown("#### Enter Current Water Readings")
-        with st.form("manual_reading_form"):
-            fc1, fc2, fc3 = st.columns(3)
-            with fc1:
-                in_temp = st.number_input("Water Temperature (°C)", 10.0, 45.0, float(current_water["temperature"]), 0.1)
-                in_ph = st.number_input("pH Level", 3.0, 12.0, float(current_water["ph"]), 0.1)
-            with fc2:
-                in_do = st.number_input("Dissolved Oxygen (mg/L)", 0.0, 20.0, float(current_water["dissolved_oxygen"]), 0.1)
-                in_ammonia = st.number_input("Total Ammonia Nitrogen (mg/L)", 0.0, 5.0, float(current_water["ammonia"]), 0.01)
-            with fc3:
-                in_turbidity = st.number_input("Turbidity (NTU)", 0.0, 250.0, float(current_water["turbidity"]), 1.0)
-                submit_reading = st.form_submit_button("Validate & Apply Readings")
-
-        if submit_reading:
-            val_res = validate_single_reading(
-                temperature=in_temp,
-                ph=in_ph,
-                dissolved_oxygen=in_do,
-                ammonia=in_ammonia,
-                turbidity=in_turbidity,
-                pond_id=pond_identifier
+            # Display annotated image
+            st.image(
+                cv2.cvtColor(det["annotated_image_bgr"], cv2.COLOR_BGR2RGB),
+                caption=f"AI Detection Output — {fish_count} fish detected",
+                use_container_width=True
             )
-            if val_res["is_valid"]:
-                st.session_state.current_water = {
-                    "temperature": in_temp,
-                    "ph": in_ph,
-                    "dissolved_oxygen": in_do,
-                    "ammonia": in_ammonia,
-                    "turbidity": in_turbidity,
-                    "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-                }
-                save_water_reading(
-                    pond_id=pond_identifier,
-                    temperature=in_temp,
-                    ph=in_ph,
-                    dissolved_oxygen=in_do,
-                    ammonia=in_ammonia,
-                    turbidity=in_turbidity,
-                    source="manual_entry"
-                )
-                st.success("Readings validated and saved to database!")
-                if val_res["warnings"]:
-                    for w in val_res["warnings"]:
-                        st.warning(w)
+
+            # Biomass calculation using standard average weight (0.35 kg/fish)
+            est_biomass_kg = round(fish_count * 0.35, 1)
+
+            # Metrics
+            v1, v2, v3 = st.columns(3)
+            v1.metric("Fish Counted", f"{fish_count}")
+            v2.metric("Estimated Biomass", f"{est_biomass_kg} kg")
+            v3.metric("Health Screening", disease_name)
+
+            if disease_name != "Healthy Fish" and not dis.get("is_inconclusive"):
+                st.warning(f"⚠️ **Possible Abnormality:** {disease_name} (Confidence: {disease_confidence:.2f})")
             else:
-                for err in val_res["errors"]:
-                    st.error(err)
+                st.success("✅ **Fish Appearance:** Normal / No obvious external lesions")
+        else:
+            st.error(det.get("error", "Failed to detect fish"))
 
-    with wq_sub2:
-        st.markdown("#### Historical Water Quality Logs & Machine Learning Forecast")
-        
-        c_up1, c_up2 = st.columns([1, 1])
-        with c_up1:
-            load_sample_csv = st.button("📁 Load Demonstration Time-Series Data (Continuous Pond Monitor)")
-        with c_up2:
-            uploaded_csv = st.file_uploader("Or Upload Custom CSV", type=["csv"])
+# ================= 2. WATER MONITORING =================
+with col_right:
+    st.markdown("### 💧 Feature 2: Water Quality Monitoring")
+    st.caption("Track the 5 key parameters: Temperature, pH, Dissolved Oxygen, Ammonia, and Turbidity.")
 
-        df_water = None
-        if load_sample_csv:
-            df_water = pd.read_csv("data/sample/water_quality/sample_continuous_water_data.csv")
-            st.success("Loaded 24-point continuous telemetry log!")
-        elif uploaded_csv is not None:
-            df_water = pd.read_csv(uploaded_csv)
+    preset_choice = st.selectbox("Quick Preset Scenario:", [
+        "Normal / Safe Pond Conditions",
+        "Low Dissolved Oxygen Alert (Hypoxia)",
+        "High Ammonia & Toxic Water Alert",
+        "Custom Manual Entry"
+    ])
 
-        if df_water is not None:
-            clean_df, rep = validate_water_csv(df_water)
-            st.write(f"Validated **{rep['valid_rows']} rows** across parameters.")
+    if preset_choice == "Normal / Safe Pond Conditions":
+        default_temp, default_ph, default_do, default_amm, default_turb = 28.5, 7.6, 6.2, 0.02, 30.0
+    elif preset_choice == "Low Dissolved Oxygen Alert (Hypoxia)":
+        default_temp, default_ph, default_do, default_amm, default_turb = 29.0, 7.4, 2.4, 0.04, 45.0
+    elif preset_choice == "High Ammonia & Toxic Water Alert":
+        default_temp, default_ph, default_do, default_amm, default_turb = 30.5, 8.4, 3.1, 0.35, 60.0
+    else:
+        default_temp, default_ph, default_do, default_amm, default_turb = 28.0, 7.5, 5.5, 0.03, 35.0
 
-            # Parameter Trend Charts
-            ch_col1, ch_col2 = st.columns(2)
-            with ch_col1:
-                fig_do = build_parameter_trend_chart(clean_df, "dissolved_oxygen")
-                st.plotly_chart(fig_do, use_container_width=True)
-            with ch_col2:
-                fig_temp = build_parameter_trend_chart(clean_df, "temperature")
-                st.plotly_chart(fig_temp, use_container_width=True)
+    w_col1, w_col2 = st.columns(2)
+    with w_col1:
+        in_temp = st.number_input("Temperature (°C)", 15.0, 40.0, float(default_temp), 0.5)
+        in_ph = st.number_input("pH Level", 4.0, 11.0, float(default_ph), 0.1)
+        in_turb = st.number_input("Turbidity (NTU)", 5.0, 200.0, float(default_turb), 5.0)
+    with w_col2:
+        in_do = st.number_input("Dissolved Oxygen (mg/L)", 0.0, 15.0, float(default_do), 0.1)
+        in_amm = st.number_input("Ammonia - TAN (mg/L)", 0.0, 3.0, float(default_amm), 0.01)
 
-            ch_col3, ch_col4 = st.columns(2)
-            with ch_col3:
-                fig_ph = build_parameter_trend_chart(clean_df, "ph")
-                st.plotly_chart(fig_ph, use_container_width=True)
-            with ch_col4:
-                fig_amm = build_parameter_trend_chart(clean_df, "ammonia")
-                st.plotly_chart(fig_amm, use_container_width=True)
-
-            # Machine Learning Next-Cycle Forecast
-            st.divider()
-            st.markdown("#### AI Next-Cycle Forecasting (Random Forest Model)")
-            with st.spinner("Calculating temporal lagged predictions..."):
-                fc_res = forecast_next_reading(clean_df)
-
-            if fc_res.get("forecast_available"):
-                f1, f2, f3 = st.columns(3)
-                f1.metric("Current Observed DO", f"{fc_res['current_value']} mg/L")
-                f2.metric("Forecasted Next DO", f"{fc_res['forecasted_next_value']} mg/L", delta=fc_res["trend_direction"])
-                f3.metric("Hypoxia Projected?", "YES 🚨" if fc_res["hypoxia_projected"] else "NO ✅")
-
-                if fc_res["hypoxia_projected"]:
-                    st.error(f"⚠️ {fc_res['advisory']}")
-                else:
-                    st.info(f"ℹ️ {fc_res['advisory']}")
-                st.caption(f"Model: {fc_res['model_info']}")
-            else:
-                st.info(fc_res.get("reason", "Forecast unavailable."))
-
-# ================= TAB 4: SMART DECISION ENGINE =================
-with tabs[3]:
-    st.subheader("Smart Aquaculture Decision Engine & Feeding Advisor")
-
-    # Generate full report
-    dec_report = generate_smart_decision_support(
-        water_readings=st.session_state.current_water,
-        vision_results=st.session_state.latest_vision,
-        species=selected_species,
-        life_stage=selected_life_stage
+    # Evaluate Water
+    wq_eval = evaluate_water_quality_risk(
+        temperature=in_temp,
+        ph=in_ph,
+        dissolved_oxygen=in_do,
+        ammonia=in_amm,
+        turbidity=in_turb
     )
 
-    # Risk Score & Banner
-    st.markdown(
-        f"""
-        <div style="border-left: 6px solid {dec_report['banner_color']}; background-color: #F8FAFC; padding: 16px 20px; border-radius: 6px; margin-bottom: 20px;">
-            <h3 style="margin: 0; color: {dec_report['banner_color']};">{dec_report['banner']}</h3>
-            <p style="margin: 4px 0 0 0; color: #4A5568;">Composite Multi-Factor Risk Score: <b>{dec_report['composite_risk_score']} / 100</b></p>
-        </div>
-        """,
-        unsafe_allow_html=True
+    st.markdown(f"**Current Water Status:** <span style='color:{wq_eval['status_color']}; font-weight:700;'>{wq_eval['badge']}</span>", unsafe_allow_html=True)
+
+    if wq_eval["active_alerts"]:
+        for alt in wq_eval["active_alerts"]:
+            st.warning(f"⚠️ **{alt['parameter']}:** {alt['value']} — {alt['explanation']}")
+    else:
+        st.success("✅ All 5 water parameters are within optimal aquaculture ranges.")
+
+st.divider()
+
+# ================= 3. SMART DECISION SUPPORT =================
+st.markdown("### 💡 Feature 3: Smart Decision Support & Feeding Guidance")
+st.caption("AI combines visual fish condition, water measurements, and aquaculture rules to recommend immediate actions.")
+
+# Run unified decision logic
+water_dict = {
+    "temperature": in_temp,
+    "ph": in_ph,
+    "dissolved_oxygen": in_do,
+    "ammonia": in_amm,
+    "turbidity": in_turb
+}
+vision_dict = {
+    "fish_count": fish_count,
+    "disease_prediction": disease_name,
+    "disease_confidence": disease_confidence,
+    "disease_inconclusive": False
+}
+
+dec = generate_smart_decision_support(
+    water_readings=water_dict,
+    vision_results=vision_dict,
+    calibrated_mean_weight_kg=0.35 if fish_count > 0 else 0.5
+)
+
+# Overall Banner
+st.markdown(
+    f"""
+    <div style="background-color: {dec['banner_color']}; color: white; padding: 14px 20px; border-radius: 8px; font-size: 1.2rem; font-weight: 700; margin-bottom: 15px;">
+        {dec['banner']} (Risk Score: {dec['composite_risk_score']}/100)
+    </div>
+    """,
+    unsafe_allow_html=True
+)
+
+dec_col1, dec_col2 = st.columns([1, 1], gap="medium")
+
+with dec_col1:
+    st.markdown("#### 🔍 Observed Issues & Explanations")
+    if dec["identified_risk_factors"]:
+        for rf in dec["identified_risk_factors"]:
+            st.markdown(f"- ⚠️ **{rf}**")
+        for exp in dec["scientific_explanations"]:
+            st.info(f"💡 {exp}")
+    else:
+        st.success("✅ No environmental hazards or visible fish abnormalities detected.")
+
+with dec_col2:
+    st.markdown("#### 🛠️ Recommended Farmer Actions")
+    for act in dec["prioritized_action_items"]:
+        st.markdown(f"- **{act}**")
+
+    st.markdown("#### 🍽️ Daily Feeding Recommendation")
+    # Biomass for feed
+    feed_biomass = est_biomass_kg if est_biomass_kg > 0 else 500.0
+    feed_calc = calculate_feed_recommendation(
+        total_biomass_kg=feed_biomass,
+        life_stage="growout",
+        water_temperature_c=in_temp,
+        dissolved_oxygen_mg_l=in_do
     )
 
-    d_col1, d_col2 = st.columns([1, 1])
+    f_box1, f_box2 = st.columns(2)
+    f_box1.metric("Pond Biomass", f"{feed_biomass} kg")
+    f_box2.metric("Recommended Daily Feed", f"{feed_calc['suggested_daily_feed_kg']} kg")
 
-    with d_col1:
-        st.markdown("#### 🚨 Identified Risk Factors")
-        factors = dec_report.get("identified_risk_factors", [])
-        if factors:
-            for factor in factors:
-                st.markdown(f"- ⚠️ **{factor}**")
-        else:
-            st.success("No critical or elevated risk factors identified in current parameters.")
+    if feed_calc["environmental_adjustments"]:
+        for adj in feed_calc["environmental_adjustments"]:
+            st.error(f"🛑 {adj}")
+    else:
+        st.caption(f"Suggested ration: {feed_calc['feed_per_meal_kg']} kg per meal ({feed_calc['meals_per_day']} meals/day).")
 
-        st.markdown("#### 🔍 Explainable Scientific Rationale")
-        exps = dec_report.get("scientific_explanations", [])
-        if exps:
-            for exp in exps:
-                st.markdown(f"> {exp}")
-        else:
-            st.write("Water parameters and visual indicators align with optimal growth guidelines.")
-
-    with d_col2:
-        st.markdown("#### 📋 Prioritized Action Checklist")
-        for idx, act in enumerate(dec_report.get("prioritized_action_items", []), start=1):
-            st.checkbox(f"{act}", key=f"action_{idx}")
-
-        st.divider()
-        st.markdown("#### 🍽️ Daily Feeding Recommendation")
-        
-        # Biomass input or override
-        c_bio = st.number_input("Estimated Pond Biomass (kg)", min_value=10.0, max_value=20000.0, value=500.0, step=25.0)
-        
-        feed_calc = calculate_feed_recommendation(
-            total_biomass_kg=c_bio,
-            life_stage=selected_life_stage,
-            water_temperature_c=st.session_state.current_water.get("temperature"),
-            dissolved_oxygen_mg_l=st.session_state.current_water.get("dissolved_oxygen")
-        )
-
-        fd1, fd2 = st.columns(2)
-        fd1.metric("Suggested Daily Feed", f"{feed_calc['suggested_daily_feed_kg']} kg")
-        fd2.metric("Feed / Meal", f"{feed_calc['feed_per_meal_kg']} kg ({feed_calc['meals_per_day']} meals)")
-
-        if feed_calc["environmental_adjustments"]:
-            for adj in feed_calc["environmental_adjustments"]:
-                st.warning(f"⚠️ {adj}")
-
-    st.divider()
-    st.markdown("##### System Transparency & Limitations")
-    for disc in dec_report["transparency_disclosures"]:
-        st.caption(f"• {disc}")
-
-# ================= TAB 5: HISTORY & REPORTS =================
-with tabs[4]:
-    st.subheader("Audit Logs, Database Records & Report Export")
-
-    h_col1, h_col2 = st.columns([1, 1])
-
-    with h_col1:
-        st.markdown("#### Recent Water Measurements (SQLite)")
-        records = get_recent_water_readings(pond_id=pond_identifier, limit=50)
-        if records:
-            rec_df = pd.DataFrame(records)
-            st.dataframe(rec_df[["timestamp", "temperature", "ph", "dissolved_oxygen", "ammonia", "turbidity", "source"]], use_container_width=True)
-            csv_data = rec_df.to_csv(index=False).encode('utf-8')
-            st.download_button(
-                "📥 Export Water Records (CSV)",
-                data=csv_data,
-                file_name=f"aquaculture_water_records_{pond_identifier}.csv",
-                mime="text/csv"
-            )
-        else:
-            st.info("No recorded readings in database yet. Add readings in the 'Water Quality' tab.")
-
-    with h_col2:
-        st.markdown("#### Verified Project Specifications")
-        st.markdown("""
-        - **Project Title:** AI-Powered Smart Aquaculture Decision Support System
-        - **Primary Frameworks:** PyTorch, YOLOv8, scikit-learn, FastAPI, Streamlit
-        - **Detection Model:** Fine-Tuned YOLOv8n (3.0M params, 6.2 MB) trained on `depond_fi`
-        - **Disease Model:** MobileNetV3-Small (4-class health screening, 3.5 MB)
-        - **Water Model:** Random Forest Regressor (Lagged time-series DO forecasting)
-        - **Data Governance:** Strictly excluded retracted Nellore farm records from model training.
-        """)
+st.divider()
+st.caption("AI-Powered Smart Aquaculture Decision Support System | Fourth-Year Cybersecurity Major Project | 100% Local Apple Silicon Processing")
