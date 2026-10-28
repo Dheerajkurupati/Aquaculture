@@ -200,7 +200,7 @@ st.divider()
 run_button = st.button("🚀 Analyze Pond & Generate AI Recommendations", type="primary")
 
 if (run_button or img_to_process is not None) and img_to_process is not None:
-    with st.spinner("Executing Computer Vision & Aquaculture Decision Logic..."):
+    with st.spinner("Analyzing fish image and water readings..."):
         # 1. Vision: Detection & Counting
         det_result = detect_fish_in_image(img_to_process, confidence_threshold=0.30)
         fish_count = det_result.get("fish_count", 0)
@@ -229,7 +229,7 @@ if (run_button or img_to_process is not None) and img_to_process is not None:
             turbidity=in_turb
         )
 
-        # 4. Multi-Modal Decision Fusion
+        # 4. Smart Decision Evaluation
         decision = generate_smart_decision_support(
             water_readings=water_dict,
             vision_results={
@@ -240,7 +240,7 @@ if (run_button or img_to_process is not None) and img_to_process is not None:
             calibrated_mean_weight_kg=0.35
         )
 
-        # 5. Biomass-Adjusted Feeding Advice
+        # 5. Daily Feeding Advice
         feed = calculate_feed_recommendation(
             total_biomass_kg=est_biomass if est_biomass > 0 else 250.0,
             water_temperature_c=in_temp,
@@ -310,12 +310,12 @@ if (run_button or img_to_process is not None) and img_to_process is not None:
         for rf in decision["identified_risk_factors"]:
             st.markdown(f"⚠️ **{rf}**")
 
-        st.markdown("**Prioritized Farm Interventions:**")
+        st.markdown("**Recommended Actions:**")
         for item in decision["prioritized_action_items"]:
             st.markdown(f"- 🔧 {item}")
 
         st.markdown("---")
-        st.markdown("**Biomass-Adjusted Feeding Advice:**")
+        st.markdown("**Daily Feeding Advice:**")
         st.markdown(f"🍽️ **Suggested Feed:** `{feed['suggested_daily_feed_kg']} kg/day`")
         if feed["environmental_adjustments"]:
             for adj in feed["environmental_adjustments"]:
