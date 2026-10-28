@@ -3,14 +3,22 @@ AI-Powered Smart Aquaculture Decision Support System
 Farmer Dashboard & Decision Cockpit
 """
 
+import sys
+from pathlib import Path
+from datetime import datetime
+
+# Automatically ensure 'src' is in sys.path regardless of how dashboard is launched
+_PROJECT_ROOT = Path(__file__).resolve().parent.parent
+_SRC_DIR = _PROJECT_ROOT / "src"
+if str(_SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(_SRC_DIR))
+
 import streamlit as st
 import pandas as pd
 import numpy as np
 import cv2
 from PIL import Image
 import plotly.express as px
-from pathlib import Path
-from datetime import datetime
 
 # Import backend modules
 from aquaculture.config import (
