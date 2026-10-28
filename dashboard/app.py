@@ -11,14 +11,25 @@ Core Requirements:
 import sys
 from pathlib import Path
 
-# Add src to path
+# Add src and .venv site-packages to path
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
 _SRC_DIR = _PROJECT_ROOT / "src"
 if str(_SRC_DIR) not in sys.path:
     sys.path.insert(0, str(_SRC_DIR))
 
+# Auto-resolve .venv packages even if virtualenv is not activated in terminal
+_VENV_SITE = _PROJECT_ROOT / ".venv" / "lib" / "python3.11" / "site-packages"
+if _VENV_SITE.exists() and str(_VENV_SITE) not in sys.path:
+    sys.path.insert(0, str(_VENV_SITE))
+
 import streamlit as st
-import cv2
+try:
+    import cv2
+except ImportError:
+    # Graceful fallback or user instruction
+    st.error("⚠️ Virtual environment is not activated. Run: `source .venv/bin/activate` before launching Streamlit.")
+    st.stop()
+
 import numpy as np
 from PIL import Image
 
@@ -128,14 +139,60 @@ with col_input1:
 
 with col_input2:
     st.subheader("2. Water Quality Telemetry (5 Parameters)")
+    st.caption("Enter sensor readings or test with custom values based on ICAR/FAO aquaculture standards:")
+
     w1, w2 = st.columns(2)
     with w1:
-        in_temp = st.number_input("Water Temperature (°C)", value=scenario["temp"], step=0.5)
-        in_ph = st.number_input("pH Level", value=scenario["ph"], step=0.1)
-        in_turb = st.number_input("Turbidity (NTU)", value=scenario["turb"], step=1.0)
+        in_do = st.number_input(
+            "Dissolved Oxygen (mg/L)",
+            value=scenario["do"],
+            step=0.1,
+            help="Measures dissolved oxygen in pond water for fish respiration.\n• Optimal: 5.0 - 8.0 mg/L\n• Warning: 3.0 - 5.0 mg/L\n• Critical Hypoxia: < 3.0 mg/L (Triggers feeding halt)"
+        )
+        st.caption("🟢 Safe: $\\ge 5.0$ | 🚨 Danger: $< 3.0$ mg/L *(Fish suffocation risk)*")
+
+        in_temp = st.number_input(
+            "Water Temperature (°C)",
+            value=scenario["temp"],
+            step=0.5,
+            help="Controls fish appetite, metabolic rate, and oxygen retention (warmer water holds less oxygen).\n• Optimal: 25.0 - 32.0 °C\n• Suboptimal: < 20.0 °C or > 34.0 °C"
+        )
+        st.caption("🟢 Optimal: $25 - 32^\\circ\\text{C}$ *(Controls metabolic appetite)*")
+
+        in_turb = st.number_input(
+            "Turbidity (NTU)",
+            value=scenario["turb"],
+            step=1.0,
+            help="Measures suspended mud and algae cloudiness.\n• Optimal: 15 - 45 NTU\n• > 50 NTU: Blocks sunlight and clogs fish gills."
+        )
+        st.caption("🟢 Optimal: $15 - 45$ NTU *(Water clarity; > 50 clogs gills)*")
+
     with w2:
-        in_do = st.number_input("Dissolved Oxygen (mg/L)", value=scenario["do"], step=0.1)
-        in_amm = st.number_input("Ammonia (mg/L)", value=scenario["ammonia"], step=0.01)
+        in_amm = st.number_input(
+            "Ammonia (mg/L)",
+            value=scenario["ammonia"],
+            step=0.01,
+            help="Toxic chemical waste from fish urine and rotting feed.\n• Safe: < 0.05 mg/L\n• Toxic High: > 0.05 mg/L (Burns fish gills and damages organs)"
+        )
+        st.caption("🟢 Safe: $< 0.05$ | 🚨 Toxic: $> 0.05$ mg/L *(Burns fish gills)*")
+
+        in_ph = st.number_input(
+            "pH Level",
+            value=scenario["ph"],
+            step=0.1,
+            help="Measures acidity/alkalinity.\n• Safe: 6.5 - 8.5\n• High pH (> 8.5) rapidly converts ammonium into deadly un-ionized ammonia gas."
+        )
+        st.caption("🟢 Safe: $6.5 - 8.5$ *(High pH > 8.5 multiplies ammonia toxicity)*")
+
+    with st.expander("📖 Quick Terminology & Parameter Reference Guide"):
+        st.markdown("""
+        * **Dissolved Oxygen (DO):** Oxygen in water available for fish respiration. $< 3.0\\text{ mg/L}$ causes acute hypoxia (suffocation) and automatically halts daily feeding.
+        * **Ammonia ($NH_3$):** Toxic byproduct of fish excretion and decomposed feed. Values $> 0.05\\text{ mg/L}$ burn gills.
+        * **Compound Risk (Low DO + High Ammonia):** High ammonia damages gills while low oxygen starves gills, multiplying mortality risk.
+        * **pH Level:** Regulates water chemistry. Above $8.5$, non-toxic ammonium converts into lethal toxic ammonia.
+        * **Temperature:** Dictates fish metabolism and feeding rate. Extreme temperatures ($< 20^\\circ\\text{C}$ or $> 34^\\circ\\text{C}$) reduce feeding.
+        * **Turbidity:** Suspended particles; excessively murky water ($> 50\\text{ NTU}$) blocks algae photosynthesis and clogs gills.
+        """)
 
 st.divider()
 
