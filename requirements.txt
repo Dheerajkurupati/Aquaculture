@@ -9,8 +9,12 @@ matplotlib>=3.8.0
 plotly>=5.20.0
 
 # Computer Vision & Image Processing
+# Computer Vision & Deep Learning
 Pillow>=10.2.0
 opencv-python>=4.9.0.80
+torch>=2.0.0
+torchvision>=0.15.0
+ultralytics>=8.0.0
 
 # Web API & Dashboard
 fastapi>=0.110.0
