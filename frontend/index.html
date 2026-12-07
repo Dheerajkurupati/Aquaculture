@@ -51,17 +51,32 @@
     }
     .aqua-card {
       background: var(--panel);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
       border: 1px solid var(--line);
       border-radius: var(--r);
-      transition: border-color 0.2s var(--ease), transform 0.2s var(--ease);
+      box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.45);
+      transition: border-color 0.25s var(--ease), transform 0.25s var(--ease), box-shadow 0.25s var(--ease);
     }
     .aqua-card:hover {
       border-color: var(--line-2);
+      box-shadow: 0 14px 36px -12px rgba(76, 201, 240, 0.12);
     }
     .aqua-subcard {
       background: var(--panel-2);
       border: 1px solid var(--line);
       border-radius: 10px;
+      transition: border-color 0.2s var(--ease), background 0.2s var(--ease);
+    }
+    .aqua-subcard:hover {
+      border-color: var(--line-2);
+    }
+    @keyframes tabFadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .tab-panel:not(.hidden) {
+      animation: tabFadeIn 0.28s var(--ease);
     }
     .nav-tab {
       color: var(--ink-2);
@@ -503,10 +518,11 @@
             <span>Quick Terminology &amp; Parameter Reference Guide (ICAR / FAO Standards)</span>
             <i data-lucide="chevron-down" class="w-4 h-4 group-open:rotate-180 transition-transform"></i>
           </summary>
-          <div class="mt-3 pt-3 border-t border-[#96cdf0]/10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs text-[#a8bfd3] leading-relaxed">
+          <div class="mt-3 pt-3 border-t border-[#96cdf0]/10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 text-xs text-[#a8bfd3] leading-relaxed">
             <div class="aqua-subcard p-3"><strong class="text-[#e7f2fb] block mb-1" data-i18n="ref_do_title">Dissolved Oxygen (DO)</strong><span data-i18n="ref_do_desc">Safe is ≥ 5.0 mg/L. Values below 3.0 mg/L cause acute hypoxia and halt daily feeding to prevent oxygen collapse.</span></div>
             <div class="aqua-subcard p-3"><strong class="text-[#e7f2fb] block mb-1" data-i18n="ref_amm_title">Ammonia (NH₃ / TAN)</strong><span data-i18n="ref_amm_desc">Toxic byproduct of excretion and uneaten feed. Values &gt; 0.05 mg/L burn gills and stress fish.</span></div>
             <div class="aqua-subcard p-3"><strong class="text-[#e7f2fb] block mb-1" data-i18n="ref_ph_title">pH, Temp &amp; Turbidity</strong><span data-i18n="ref_ph_desc">Safe pH: 6.5–8.5 (high pH increases ammonia toxicity). Optimal Temp: 25–32 °C. Optimal Turbidity: 15–45 NTU.</span></div>
+            <div class="aqua-subcard p-3"><strong class="text-[#e7f2fb] block mb-1" data-i18n="ref_cv_title">Fish Count, Biomass &amp; Confidence</strong><span data-i18n="ref_cv_desc">YOLOv8 counts visible fish above your Detection Confidence threshold. Biomass = Count × Mean Fish Weight.</span></div>
           </div>
         </details>
       </div>
@@ -516,15 +532,24 @@
     <!-- TAB 2: ANALYTICS (ALL 5 PARAMETERS), GROWTH & REPORTS            -->
     <!-- ================================================================ -->
     <div id="tab-analytics" class="tab-panel hidden space-y-6">
-      <div class="aqua-card p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div class="aqua-card p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
           <h2 data-i18n="analytics_title" class="font-display text-lg font-semibold text-[#e7f2fb]">Historical Analytics (All 5 Parameters) &amp; Growth Prediction</h2>
-          <p data-i18n="analytics_sub" class="text-xs text-[#a8bfd3] mt-0.5">Daily, weekly, and monthly trends for temperature, pH, DO, ammonia, and turbidity plus growth forecast.</p>
+          <p data-i18n="analytics_sub" class="text-xs text-[#a8bfd3] mt-0.5">Universal filter for charts, summary metrics, growth outlook, and downloadable PDF/CSV reports.</p>
         </div>
-        <div class="flex rounded-lg bg-[#04121f] border border-[#96cdf0]/15 p-1 text-xs">
-          <button type="button" data-period="daily" class="period-btn px-3 py-1 rounded bg-[#4cc9f0]/20 text-[#4cc9f0] font-semibold" data-i18n="btn_daily">Daily</button>
-          <button type="button" data-period="weekly" class="period-btn px-3 py-1 rounded text-[#a8bfd3] hover:text-white font-semibold" data-i18n="btn_weekly">Weekly</button>
-          <button type="button" data-period="monthly" class="period-btn px-3 py-1 rounded text-[#a8bfd3] hover:text-white font-semibold" data-i18n="btn_monthly">Monthly</button>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <div class="flex rounded-lg bg-[#04121f] border border-[#96cdf0]/15 p-1">
+            <button type="button" data-period="daily" class="period-btn px-3 py-1 rounded bg-[#4cc9f0]/20 text-[#4cc9f0] font-semibold" data-i18n="btn_daily">Daily</button>
+            <button type="button" data-period="weekly" class="period-btn px-3 py-1 rounded text-[#a8bfd3] hover:text-white font-semibold" data-i18n="btn_weekly">Weekly</button>
+            <button type="button" data-period="monthly" class="period-btn px-3 py-1 rounded text-[#a8bfd3] hover:text-white font-semibold" data-i18n="btn_monthly">Monthly</button>
+            <button type="button" data-period="custom" class="period-btn px-3 py-1 rounded text-[#a8bfd3] hover:text-white font-semibold">Custom Range</button>
+          </div>
+          <div id="customRangeInputs" class="hidden flex items-center gap-1.5">
+            <input type="date" id="filterStartDate" class="bg-[#04121f] border border-[#96cdf0]/20 rounded-lg px-2 py-1 text-xs text-[#e7f2fb]">
+            <span class="text-[#7590a9]">to</span>
+            <input type="date" id="filterEndDate" class="bg-[#04121f] border border-[#96cdf0]/20 rounded-lg px-2 py-1 text-xs text-[#e7f2fb]">
+            <button type="button" id="applyCustomRangeBtn" class="btn py-1 px-2.5 text-xs">Apply</button>
+          </div>
         </div>
       </div>
 
@@ -550,11 +575,11 @@
           <div class="space-y-4">
             <h3 data-i18n="reports_title" class="text-sm font-semibold text-[#e7f2fb] pb-2 border-b border-[#96cdf0]/10">Downloadable Reports</h3>
             <div class="grid grid-cols-2 gap-2.5 text-xs">
-              <div class="aqua-subcard p-2.5"><span class="text-[#7590a9] text-[10px] block">Avg DO</span><strong id="sumAvgDO" class="font-mono text-sm">--</strong></div>
-              <div class="aqua-subcard p-2.5"><span class="text-[#7590a9] text-[10px] block">Avg Temp</span><strong id="sumAvgTemp" class="font-mono text-sm">--</strong></div>
-              <div class="aqua-subcard p-2.5"><span class="text-[#7590a9] text-[10px] block">Avg Ammonia</span><strong id="sumAvgAmm" class="font-mono text-sm">--</strong></div>
-              <div class="aqua-subcard p-2.5"><span class="text-[#7590a9] text-[10px] block">Avg pH</span><strong id="sumAvgPH" class="font-mono text-sm">--</strong></div>
-              <div class="col-span-2 aqua-subcard p-2.5 flex justify-between"><span class="text-[#7590a9] text-[10px]">Avg Turbidity</span><strong id="sumAvgTurb" class="font-mono text-sm">--</strong></div>
+              <div class="aqua-subcard p-3 flex flex-col gap-0.5"><span class="text-[#7590a9] text-[10px]">Avg DO</span><strong id="sumAvgDO" class="font-mono text-sm text-[#e7f2fb]">--</strong></div>
+              <div class="aqua-subcard p-3 flex flex-col gap-0.5"><span class="text-[#7590a9] text-[10px]">Avg Temp</span><strong id="sumAvgTemp" class="font-mono text-sm text-[#e7f2fb]">--</strong></div>
+              <div class="aqua-subcard p-3 flex flex-col gap-0.5"><span class="text-[#7590a9] text-[10px]">Avg Ammonia</span><strong id="sumAvgAmm" class="font-mono text-sm text-[#e7f2fb]">--</strong></div>
+              <div class="aqua-subcard p-3 flex flex-col gap-0.5"><span class="text-[#7590a9] text-[10px]">Avg pH</span><strong id="sumAvgPH" class="font-mono text-sm text-[#e7f2fb]">--</strong></div>
+              <div class="col-span-2 aqua-subcard p-3 flex items-center justify-between"><span class="text-[#7590a9] text-[10px]">Avg Turbidity</span><strong id="sumAvgTurb" class="font-mono text-sm text-[#e7f2fb]">--</strong></div>
             </div>
 
             <div class="aqua-subcard p-3 text-xs space-y-1">
@@ -585,13 +610,28 @@
         </div>
 
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
-          <div class="aqua-subcard p-3"><span class="text-[#7590a9] text-[10px] block">Current Mean Weight</span><strong id="grCurrentWeight" class="font-mono text-lg text-[#e7f2fb]">-- kg</strong></div>
-          <div class="aqua-subcard p-3"><span class="text-[#7590a9] text-[10px] block">Current Total Biomass</span><strong id="grCurrentBiomass" class="font-mono text-lg text-[#4cc9f0]">-- kg</strong></div>
-          <div class="aqua-subcard p-3"><span class="text-[#7590a9] text-[10px] block">Est. Daily Growth</span><strong id="grDailyGain" class="font-mono text-lg text-[#45d0c0]">-- g/day</strong></div>
-          <div class="aqua-subcard p-3"><span class="text-[#7590a9] text-[10px] block">Days to 500g Market Size</span><strong id="grDaysHarvest" class="font-mono text-lg text-[#f2b45a]">-- days</strong></div>
+          <div class="aqua-subcard p-3 flex flex-col gap-0.5"><span class="text-[#7590a9] text-[10px]">Current Mean Weight</span><strong id="grCurrentWeight" class="font-mono text-lg text-[#e7f2fb]">-- kg</strong></div>
+          <div class="aqua-subcard p-3 flex flex-col gap-0.5"><span class="text-[#7590a9] text-[10px]">Current Total Biomass</span><strong id="grCurrentBiomass" class="font-mono text-lg text-[#4cc9f0]">-- kg</strong></div>
+          <div class="aqua-subcard p-3 flex flex-col gap-0.5"><span class="text-[#7590a9] text-[10px]">Est. Daily Growth</span><strong id="grDailyGain" class="font-mono text-lg text-[#45d0c0]">-- g/day</strong></div>
+          <div class="aqua-subcard p-3 flex flex-col gap-0.5"><span class="text-[#7590a9] text-[10px]">Days to 500g Market Size</span><strong id="grDaysHarvest" class="font-mono text-lg text-[#f2b45a]">-- days</strong></div>
         </div>
 
         <div class="h-[260px] w-full"><canvas id="growthForecastChart"></canvas></div>
+      </div>
+
+      <!-- Page Guide: Analytics & Growth -->
+      <div class="aqua-card p-4">
+        <details class="group cursor-pointer">
+          <summary data-i18n="ref_analytics_title" class="flex items-center justify-between text-xs sm:text-sm font-semibold text-[#a8bfd3] hover:text-[#4cc9f0]">
+            <span>Analytics, DO Forecast &amp; Growth Guide</span>
+            <i data-lucide="chevron-down" class="w-4 h-4 group-open:rotate-180 transition-transform"></i>
+          </summary>
+          <div class="mt-3 pt-3 border-t border-[#96cdf0]/10 grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-[#a8bfd3] leading-relaxed">
+            <div class="aqua-subcard p-3"><strong class="text-[#e7f2fb] block mb-1" data-i18n="ref_an_1_title">Universal Time &amp; Range Filter</strong><span data-i18n="ref_an_1_desc">Switch between Daily, Weekly, Monthly, or Custom Date Range to filter all 5-parameter charts and PDF/CSV reports together.</span></div>
+            <div class="aqua-subcard p-3"><strong class="text-[#e7f2fb] block mb-1" data-i18n="ref_an_2_title">Random Forest DO Forecast</strong><span data-i18n="ref_an_2_desc">Uses lagged Dissolved Oxygen, temperature, and time-of-day cycles to project near-term oxygen levels once 10+ readings exist.</span></div>
+            <div class="aqua-subcard p-3"><strong class="text-[#e7f2fb] block mb-1" data-i18n="ref_an_3_title">Fish Growth Prediction</strong><span data-i18n="ref_an_3_desc">Combines species growth curves with water-quality stress modifiers and calibrates automatically as you log fish monitoring snapshots.</span></div>
+          </div>
+        </details>
       </div>
     </div>
 
@@ -643,6 +683,20 @@
           <div id="alertsCenterList" class="space-y-2.5 max-h-[540px] overflow-y-auto pr-1 text-xs"></div>
         </div>
       </div>
+
+      <!-- Page Guide: Multi-Pond & Alerts -->
+      <div class="aqua-card p-4">
+        <details class="group cursor-pointer">
+          <summary data-i18n="ref_ponds_title" class="flex items-center justify-between text-xs sm:text-sm font-semibold text-[#a8bfd3] hover:text-[#4cc9f0]">
+            <span>Multi-Pond &amp; Alerts Guide</span>
+            <i data-lucide="chevron-down" class="w-4 h-4 group-open:rotate-180 transition-transform"></i>
+          </summary>
+          <div class="mt-3 pt-3 border-t border-[#96cdf0]/10 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs text-[#a8bfd3] leading-relaxed">
+            <div class="aqua-subcard p-3"><strong class="text-[#e7f2fb] block mb-1" data-i18n="ref_po_1_title">Account-Isolated Ponds</strong><span data-i18n="ref_po_1_desc">Each pond stores its own fish details, water readings, alerts, and reports under your account.</span></div>
+            <div class="aqua-subcard p-3"><strong class="text-[#e7f2fb] block mb-1" data-i18n="ref_po_2_title">Automatic Alerts</strong><span data-i18n="ref_po_2_desc">Triggered automatically when water parameters cross safe limits or fish disease is detected. Acknowledge or Resolve after action.</span></div>
+          </div>
+        </details>
+      </div>
     </div>
 
     <!-- ================================================================ -->
@@ -673,15 +727,28 @@
           </form>
         </div>
       </div>
+
+      <!-- Page Guide: Admin -->
+      <div class="aqua-card p-4">
+        <details class="group cursor-pointer">
+          <summary data-i18n="ref_admin_title" class="flex items-center justify-between text-xs sm:text-sm font-semibold text-[#a8bfd3] hover:text-[#4cc9f0]">
+            <span>Roles &amp; Settings Guide</span>
+            <i data-lucide="chevron-down" class="w-4 h-4 group-open:rotate-180 transition-transform"></i>
+          </summary>
+          <div class="mt-3 pt-3 border-t border-[#96cdf0]/10 grid grid-cols-1 gap-3 text-xs text-[#a8bfd3] leading-relaxed">
+            <div class="aqua-subcard p-3"><strong class="text-[#e7f2fb] block mb-1" data-i18n="ref_ad_1_title">2-Role Access Control</strong><span data-i18n="ref_ad_1_desc">Farmers manage their own ponds and reports; Admins manage user accounts and default application thresholds.</span></div>
+          </div>
+        </details>
+      </div>
     </div>
 
   </main>
 
-  <!-- FOOTER -->
+  <!-- CLEAN PRODUCTION FOOTER -->
   <footer class="relative z-10 border-t border-[#96cdf0]/10 bg-[#04121f]/80 py-3.5 text-xs text-[#7590a9]">
     <div class="w-full max-w-[1360px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 font-mono">
-      <span>Smart Aquaculture Decision Support System · Fourth-Year Major Project [CS-12]</span>
-      <span>Multi-Pond · RBAC · English / తెలుగు</span>
+      <span>Smart Aquaculture Decision Support System</span>
+      <span>Multi-Pond · Analytics · English / తెలుగు</span>
     </div>
   </footer>
 

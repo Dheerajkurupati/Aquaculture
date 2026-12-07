@@ -26,6 +26,7 @@ document.addEventListener("DOMContentLoaded", () => {
   setupFileUpload();
   setupAdjustBars();
   setupVisionSliders();
+  syncAllRangeFills();
   setupAnalyzeAction();
   setupAnalyticsHandlers();
   setupPondsAndAlertsHandlers();
@@ -412,6 +413,20 @@ function setupVisionSliders() {
   });
 }
 
+function syncAllRangeFills() {
+  const updateFill = (el) => {
+    const min = parseFloat(el.min || "0");
+    const max = parseFloat(el.max || "100");
+    const val = parseFloat(el.value || "0");
+    const pct = max > min ? ((val - min) / (max - min)) * 100 : 0;
+    el.style.setProperty("--fill", `${pct.toFixed(1)}%`);
+  };
+  document.querySelectorAll('input[type="range"]').forEach((el) => {
+    updateFill(el);
+    el.addEventListener("input", () => updateFill(el));
+  });
+}
+
 // ----------------- EXECUTE AI DIAGNOSTIC ENGINE -----------------
 function setupAnalyzeAction() {
   const btn = document.getElementById("analyzeBtn");
@@ -620,6 +635,7 @@ function renderResults(data, inputs, silent) {
 
 // ----------------- TAB 2: 5-PARAMETER ANALYTICS, GROWTH & REPORTS -----------------
 function setupAnalyticsHandlers() {
+  const customWrap = document.getElementById("customRangeInputs");
   document.querySelectorAll(".period-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       currentPeriod = btn.getAttribute("data-period");
@@ -629,16 +645,36 @@ function setupAnalyticsHandlers() {
           ? "period-btn px-3 py-1 rounded bg-[#4cc9f0]/20 text-[#4cc9f0] font-semibold"
           : "period-btn px-3 py-1 rounded text-[#a8bfd3] hover:text-white font-semibold";
       });
-      loadAnalyticsAndGrowth();
+      customWrap.classList.toggle("hidden", currentPeriod !== "custom");
+      if (currentPeriod !== "custom") loadAnalyticsAndGrowth();
     });
   });
+
+  document.getElementById("applyCustomRangeBtn").addEventListener("click", () => {
+    loadAnalyticsAndGrowth();
+  });
+}
+
+function _buildRangeQueryParams() {
+  const params = new URLSearchParams({
+    pond_id: activePondId,
+    period: currentPeriod,
+  });
+  if (currentPeriod === "custom") {
+    const startVal = document.getElementById("filterStartDate").value;
+    const endVal = document.getElementById("filterEndDate").value;
+    if (startVal) params.set("start_date", startVal);
+    if (endVal) params.set("end_date", endVal);
+  }
+  return params.toString();
 }
 
 async function loadAnalyticsAndGrowth() {
   if (!authToken || !activePondId) return;
   try {
+    const qs = _buildRangeQueryParams();
     const [wResp, gResp] = await Promise.all([
-      apiFetch(`/api/analytics/water?pond_id=${encodeURIComponent(activePondId)}&period=${currentPeriod}`),
+      apiFetch(`/api/analytics/water?${qs}`),
       apiFetch(`/api/growth/predict?pond_id=${encodeURIComponent(activePondId)}&horizon_days=90`),
     ]);
     if (wResp.ok) renderWaterCharts(await wResp.json());
@@ -664,10 +700,10 @@ function renderWaterCharts(data) {
   chartsWrap.classList.toggle("hidden", total === 0);
 
   const fcEl = document.getElementById("doForecastText");
-  if (data.do_forecast?.predicted_do_mg_l !== undefined) {
-    fcEl.textContent = `Next-step DO Prediction: ${data.do_forecast.predicted_do_mg_l} mg/L (${data.do_forecast.risk_flag || "Checked"})`;
+  if (data.do_forecast?.forecast_available) {
+    fcEl.textContent = `Next-step DO Prediction: ${data.do_forecast.forecasted_next_value} mg/L (${data.do_forecast.trend_direction}) — ${data.do_forecast.advisory}`;
   } else {
-    fcEl.textContent = "Record 2+ readings to enable RandomForest DO forecast.";
+    fcEl.textContent = "Record 12+ sequential readings to enable RandomForest DO forecast.";
   }
 
   const recList = document.getElementById("trendRecommendationsList");
@@ -778,7 +814,8 @@ function renderGrowthChart(g) {
 async function downloadReport(format) {
   if (!activePondId) return;
   try {
-    const resp = await apiFetch(`/api/reports/export?pond_id=${encodeURIComponent(activePondId)}&format=${format}`);
+    const qs = _buildRangeQueryParams();
+    const resp = await apiFetch(`/api/reports/export?${qs}&format=${format}`);
     if (!resp.ok) throw new Error(`Export failed (${resp.status})`);
     const blob = await resp.blob();
     const url = URL.createObjectURL(blob);

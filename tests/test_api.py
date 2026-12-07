@@ -148,8 +148,8 @@ def test_multipond_5param_analytics_alerts_growth_and_reports():
     assert ack.status_code == 200
     assert ack.json()["alert"]["status"] == "acknowledged"
 
-    # 4. 5-parameter Historical Analytics (daily/weekly/monthly) & Growth Prediction
-    for period in ("daily", "weekly", "monthly"):
+    # 4. 5-parameter Historical Analytics (daily/weekly/monthly/custom) & Growth Prediction
+    for period in ("daily", "weekly", "monthly", "custom"):
         an = client.get(f"/api/analytics/water?pond_id={pond_id}&period={period}", headers=hdrs)
         assert an.status_code == 200
         summary = an.json()["summary"]
@@ -164,8 +164,8 @@ def test_multipond_5param_analytics_alerts_growth_and_reports():
     assert gr.status_code == 200
     assert len(gr.json()["forecast_points"]) >= 4
 
-    # 5. Report exports (PDF and CSV)
+    # 5. Report exports (PDF and CSV with period/range)
     for fmt in ("csv", "pdf"):
-        rep = client.get(f"/api/reports/export?pond_id={pond_id}&format={fmt}", headers=hdrs)
+        rep = client.get(f"/api/reports/export?pond_id={pond_id}&format={fmt}&period=daily", headers=hdrs)
         assert rep.status_code == 200
         assert len(rep.content) > 100

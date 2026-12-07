@@ -5,7 +5,7 @@ Historical Analytics (5 Water Parameters), Fish Growth Prediction & Downloadable
 import io
 import math
 from datetime import datetime, timedelta
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional, Tuple
 
 import pandas as pd
 from fastapi import APIRouter, Depends, Query
@@ -40,21 +40,42 @@ def _safe_ascii(text: Any) -> str:
     return str(text or "").encode("latin-1", "replace").decode("latin-1")
 
 
+def _filter_readings_by_range(
+    pond_id: str,
+    period: str,
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None,
+) -> Tuple[List[Dict[str, Any]], str]:
+    """Fetches pond water readings filtered by period or custom date range."""
+    if start_date or end_date:
+        since_iso = f"{start_date}T00:00:00" if start_date else "1970-01-01T00:00:00"
+        readings = get_water_readings_since(pond_id, since_iso)
+        if end_date:
+            end_iso = f"{end_date}T23:59:59.999999"
+            readings = [r for r in readings if str(r.get("timestamp", "")) <= end_iso]
+        label = f"{start_date or 'start'} to {end_date or 'today'}"
+        return readings, label
+
+    lookback_days = {"daily": 30, "weekly": 90, "monthly": 365, "custom": 30}.get(period, 30)
+    since_iso = (datetime.utcnow() - timedelta(days=lookback_days)).isoformat()
+    readings = get_water_readings_since(pond_id, since_iso)
+    return readings, period.capitalize()
+
+
 @router.get("/api/analytics/water")
 def get_water_analytics(
     pond_id: str = Query("pond_1"),
-    period: str = Query("daily", pattern="^(daily|weekly|monthly)$"),
+    period: str = Query("daily", pattern="^(daily|weekly|monthly|custom)$"),
+    start_date: Optional[str] = Query(None),
+    end_date: Optional[str] = Query(None),
     current_user: Dict[str, Any] = Depends(get_current_user),
 ):
     """
-    Returns time-bucketed (daily/weekly/monthly) aggregates for all 5 water parameters
+    Returns time-bucketed (daily/weekly/monthly/custom) aggregates for all 5 water parameters
     (temperature, pH, dissolved oxygen, ammonia, turbidity), plus DO forecast and trend advice.
     """
     ensure_pond_access(pond_id, current_user)
-
-    lookback_days = {"daily": 30, "weekly": 90, "monthly": 365}[period]
-    since_iso = (datetime.utcnow() - timedelta(days=lookback_days)).isoformat()
-    readings = get_water_readings_since(pond_id, since_iso)
+    readings, range_label = _filter_readings_by_range(pond_id, period, start_date, end_date)
 
     if not readings:
         return {
@@ -78,7 +99,7 @@ def get_water_analytics(
     df["dt"] = pd.to_datetime(df["timestamp"], errors="coerce")
     df = df.dropna(subset=["dt"]).sort_values("dt")
 
-    if period == "daily":
+    if period in ("daily", "custom"):
         df["bucket"] = df["dt"].dt.strftime("%Y-%m-%d")
     elif period == "weekly":
         df["bucket"] = df["dt"].dt.strftime("%Y-W%W")
@@ -119,19 +140,16 @@ def get_water_analytics(
         "avg_turbidity": round(float(df["turbidity"].mean()), 1) if df["turbidity"].notna().any() else None,
     }
 
-    # Near-term DO prediction using existing RandomForest model
+    # Near-term DO prediction using existing RandomForest model (requires >= 10 lagged rows)
     do_forecast = None
-    do_vals = df["dissolved_oxygen"].dropna().tolist()
-    temp_vals = df["temperature"].dropna().tolist()
-    if len(do_vals) >= 2:
-        try:
-            do_forecast = forecast_next_reading(
-                recent_do_values=[float(v) for v in do_vals[-5:]],
-                recent_temp=float(temp_vals[-1]) if temp_vals else 28.5,
-                target_hour=(datetime.utcnow().hour + 2) % 24,
-            )
-        except Exception:
-            do_forecast = None
+    try:
+        df_fc = df.copy()
+        df_fc["timestamp"] = df_fc["dt"]
+        fc_res = forecast_next_reading(df_fc)
+        if fc_res.get("forecast_available"):
+            do_forecast = fc_res
+    except Exception:
+        do_forecast = None
 
     # Trend-based recommendations
     recommendations: List[str] = []
@@ -283,11 +301,14 @@ def predict_fish_growth(
 def export_pond_report(
     pond_id: str = Query("pond_1"),
     format: str = Query("pdf", pattern="^(csv|xlsx|pdf)$"),
+    period: str = Query("daily", pattern="^(daily|weekly|monthly|custom)$"),
+    start_date: Optional[str] = Query(None),
+    end_date: Optional[str] = Query(None),
     current_user: Dict[str, Any] = Depends(get_current_user),
 ):
-    """Generates downloadable PDF or CSV (or Excel) report with pond details, water readings, fish detection, risk status & recommendations."""
+    """Generates downloadable PDF or CSV report matching the selected period or custom date range."""
     pond = ensure_pond_access(pond_id, current_user)
-    water_rows = get_recent_water_readings(pond_id, limit=200)
+    water_rows, range_label = _filter_readings_by_range(pond_id, period, start_date, end_date)
     vision_rows = get_recent_vision_analyses(pond_id, limit=50)
     alert_rows = list_alerts(pond_id=pond_id, limit=50)
     growth = _compute_growth_forecast(pond, horizon_days=90)
@@ -359,7 +380,7 @@ def export_pond_report(
     pdf.set_font("Helvetica", "B", 16)
     pdf.cell(0, 10, _safe_ascii(f"AquaPro AI - Pond Monitoring Report ({pond['name']})"), new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("Helvetica", "", 10)
-    pdf.cell(0, 6, _safe_ascii(f"Generated (UTC): {datetime.utcnow().strftime('%Y-%m-%d %H:%M')} | Pond ID: {pond_id} | Species: {pond['species']} | Risk Status: {risk_status}"), new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 6, _safe_ascii(f"Generated (UTC): {datetime.utcnow().strftime('%Y-%m-%d %H:%M')} | Filter: {range_label} | Pond ID: {pond_id} | Species: {pond['species']} | Risk: {risk_status}"), new_x="LMARGIN", new_y="NEXT")
     pdf.ln(3)
 
     # 1. Pond Details & Growth
