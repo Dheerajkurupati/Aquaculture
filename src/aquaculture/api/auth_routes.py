@@ -2,7 +2,7 @@
 Authentication & Role-Based Access Control (RBAC) API Router.
 """
 
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
@@ -16,11 +16,14 @@ from aquaculture.auth.security import (
     verify_password,
 )
 from aquaculture.database.db import (
+    create_pond,
     create_user,
+    get_app_settings,
     get_user_by_email,
     get_user_by_id,
     get_user_by_username,
     list_users,
+    update_app_settings,
     update_user_role,
     update_user_status,
 )
@@ -62,7 +65,7 @@ def _sanitize_user(user: Dict[str, Any]) -> Dict[str, Any]:
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)
 def register_user(payload: RegisterRequest):
-    """Registers a new farmer/operator account and returns an access token."""
+    """Registers a new farmer account, creates their starter pond, and returns an access token."""
     if "@" not in payload.email or "." not in payload.email.split("@")[-1]:
         raise HTTPException(status_code=400, detail="Please enter a valid email address.")
 
@@ -77,7 +80,18 @@ def register_user(payload: RegisterRequest):
         email=payload.email,
         full_name=payload.full_name,
         password_hash=hash_password(payload.password),
-        role="operator",
+        role="farmer",
+    )
+    # Create an isolated starter pond owned by this farmer
+    create_pond(
+        pond_id=f"pond_{user['id']}_1",
+        name="My Primary Pond",
+        species="Rohu (Labeo rohita)",
+        volume_liters=50000.0,
+        location="Main Farm",
+        stocking_count=1000,
+        initial_mean_weight_kg=0.05,
+        owner_user_id=int(user["id"]),
     )
     token = create_access_token({"sub": str(user["id"]), "username": user["username"], "role": user["role"]})
     return {
@@ -157,3 +171,26 @@ def change_user_status(
         raise HTTPException(status_code=400, detail="Cannot disable your own active admin account.")
     updated = update_user_status(user_id, payload.is_active)
     return {"user": _sanitize_user(updated)}  # type: ignore[arg-type]
+
+
+class AppSettingsRequest(BaseModel):
+    default_mean_weight_kg: Optional[float] = Field(None, gt=0.01, le=20.0)
+    do_safe_min: Optional[float] = Field(None, ge=1.0, le=12.0)
+    do_critical_low: Optional[float] = Field(None, ge=0.5, le=8.0)
+    ammonia_safe_max: Optional[float] = Field(None, ge=0.01, le=2.0)
+
+
+@router.get("/settings")
+def read_app_settings(_admin: Dict[str, Any] = Depends(require_roles("admin"))):
+    """Admin-only: Reads basic application settings."""
+    return {"settings": get_app_settings()}
+
+
+@router.put("/settings")
+def write_app_settings(
+    payload: AppSettingsRequest,
+    _admin: Dict[str, Any] = Depends(require_roles("admin")),
+):
+    """Admin-only: Updates basic application settings."""
+    updated = update_app_settings(payload.model_dump())
+    return {"settings": updated}

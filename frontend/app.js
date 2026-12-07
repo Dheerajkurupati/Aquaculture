@@ -1,15 +1,18 @@
 /**
- * AquaPro AI - Enterprise Multi-Pond, IoT-Ready & RBAC Frontend Engine
+ * AquaPro AI - Account-Scoped Multi-Pond, Analytics, Alerts & Bilingual Frontend Engine
  */
 
 let activeFile = null;
 let authToken = localStorage.getItem("aquapro_token") || null;
 let currentUser = null;
-let activePondId = localStorage.getItem("aquapro_pond") || "pond_1";
+let activePondId = localStorage.getItem("aquapro_pond") || "";
 let currentLang = localStorage.getItem("aquapro_lang") || "en";
 let currentPeriod = "daily";
 let waterChartInstance = null;
+let turbidityChartInstance = null;
 let growthChartInstance = null;
+let lastAnalysisPayload = null;
+let lastAnalysisInputs = null;
 
 document.addEventListener("DOMContentLoaded", () => {
   if (window.lucide) lucide.createIcons();
@@ -23,7 +26,7 @@ document.addEventListener("DOMContentLoaded", () => {
   setupAnalyzeAction();
   setupAnalyticsHandlers();
   setupPondsAndAlertsHandlers();
-  setupIotAndSecurityHandlers();
+  setupAdminHandlers();
 
   applyLanguage(currentLang);
   bootstrapSession();
@@ -45,27 +48,40 @@ async function apiFetch(url, options = {}) {
 
 // ----------------- BILINGUAL SUPPORT (EN / తెలుగు) -----------------
 function setupLanguageToggle() {
-  const btn = document.getElementById("langToggleBtn");
-  btn.addEventListener("click", () => {
+  document.getElementById("langToggleBtn").addEventListener("click", () => {
     currentLang = currentLang === "en" ? "te" : "en";
     localStorage.setItem("aquapro_lang", currentLang);
     applyLanguage(currentLang);
   });
 }
 
+function t(key) {
+  return (window.AQUA_I18N?.[currentLang]?.[key]) || (window.AQUA_I18N?.en?.[key]) || key;
+}
+
+function td(text) {
+  return window.translateDynamicText ? window.translateDynamicText(text, currentLang) : text;
+}
+
 function applyLanguage(lang) {
   const dict = (window.AQUA_I18N && window.AQUA_I18N[lang]) || {};
   document.querySelectorAll("[data-i18n]").forEach((el) => {
     const key = el.getAttribute("data-i18n");
-    if (dict[key]) {
-      el.textContent = dict[key];
-    }
+    if (dict[key]) el.textContent = dict[key];
   });
   const btn = document.getElementById("langToggleBtn");
   if (btn) btn.textContent = lang === "en" ? "EN / తెలుగు" : "తెలుగు / EN";
+
+  // Re-render dynamic results and alerts in the newly selected language
+  if (lastAnalysisPayload && lastAnalysisInputs) {
+    renderResults(lastAnalysisPayload, lastAnalysisInputs);
+  }
+  if (authToken && !document.getElementById("tab-ponds").classList.contains("hidden")) {
+    loadAlertsOnly();
+  }
 }
 
-// ----------------- AUTHENTICATION & RBAC -----------------
+// ----------------- AUTHENTICATION & 2-ROLE RBAC (farmer / admin) -----------------
 function setupAuthHandlers() {
   const tabLogin = document.getElementById("authTabLogin");
   const tabReg = document.getElementById("authTabRegister");
@@ -162,6 +178,7 @@ async function bootstrapSession() {
 function onAuthSuccess(data) {
   authToken = data.access_token;
   currentUser = data.user;
+  activePondId = "";
   localStorage.setItem("aquapro_token", authToken);
   document.getElementById("authOverlay").classList.add("hidden");
   applyRoleUI();
@@ -171,7 +188,9 @@ function onAuthSuccess(data) {
 function handleLogout() {
   authToken = null;
   currentUser = null;
+  activePondId = "";
   localStorage.removeItem("aquapro_token");
+  localStorage.removeItem("aquapro_pond");
   document.getElementById("userControls").classList.add("hidden");
   document.getElementById("authOverlay").classList.remove("hidden");
 }
@@ -180,24 +199,14 @@ function applyRoleUI() {
   if (!currentUser) return;
   document.getElementById("userControls").classList.remove("hidden");
   document.getElementById("currentUserBadge").textContent = `${currentUser.username} (${currentUser.role})`;
-
-  const isViewer = currentUser.role === "viewer";
   const isAdmin = currentUser.role === "admin";
-
-  document.getElementById("analyzeBtn").disabled = isViewer;
-  document.getElementById("analyzeBtn").classList.toggle("opacity-50", isViewer);
-  document.getElementById("navTabIot").classList.toggle("hidden", isViewer);
-  document.getElementById("adminUsersSection").classList.toggle("hidden", !isAdmin);
+  document.getElementById("navTabAdmin").classList.toggle("hidden", !isAdmin);
 }
 
 // ----------------- TAB NAVIGATION -----------------
 function setupTabNavigation() {
-  const tabs = document.querySelectorAll(".nav-tab");
-  tabs.forEach((tab) => {
-    tab.addEventListener("click", () => {
-      const target = tab.getAttribute("data-tab");
-      switchTab(target);
-    });
+  document.querySelectorAll(".nav-tab").forEach((tab) => {
+    tab.addEventListener("click", () => switchTab(tab.getAttribute("data-tab")));
   });
 
   document.getElementById("globalPondSelector").addEventListener("change", (e) => {
@@ -206,15 +215,14 @@ function setupTabNavigation() {
     const activeTab = document.querySelector(".nav-tab-active")?.getAttribute("data-tab");
     if (activeTab === "analytics") loadAnalyticsAndGrowth();
     if (activeTab === "ponds") loadPondsAndAlerts();
-    if (activeTab === "iot") loadIotAndSecurity();
   });
 }
 
 function switchTab(target) {
-  document.querySelectorAll(".nav-tab").forEach((t) => {
-    const isMatch = t.getAttribute("data-tab") === target;
-    t.classList.toggle("nav-tab-active", isMatch);
-    t.classList.toggle("text-slate-300", !isMatch);
+  document.querySelectorAll(".nav-tab").forEach((tEl) => {
+    const isMatch = tEl.getAttribute("data-tab") === target;
+    tEl.classList.toggle("nav-tab-active", isMatch);
+    tEl.classList.toggle("text-slate-300", !isMatch);
   });
   document.querySelectorAll(".tab-panel").forEach((p) => p.classList.add("hidden"));
   const panel = document.getElementById(`tab-${target}`);
@@ -222,14 +230,13 @@ function switchTab(target) {
 
   if (target === "analytics") loadAnalyticsAndGrowth();
   if (target === "ponds") loadPondsAndAlerts();
-  if (target === "iot") loadIotAndSecurity();
+  if (target === "admin") loadAdminPanel();
 }
 
 // ----------------- LIVING UNDERWATER BACKGROUND CANVAS -----------------
 function initLivingWaterCanvas() {
   const canvas = document.getElementById("ambientWaterCanvas");
   if (!canvas) return;
-
   const ctx = canvas.getContext("2d");
   let width, height;
   const mouse = { x: null, y: null };
@@ -239,10 +246,7 @@ function initLivingWaterCanvas() {
     height = canvas.height = window.innerHeight;
   };
   window.addEventListener("resize", resize);
-  window.addEventListener("mousemove", (e) => {
-    mouse.x = e.clientX;
-    mouse.y = e.clientY;
-  });
+  window.addEventListener("mousemove", (e) => { mouse.x = e.clientX; mouse.y = e.clientY; });
   resize();
 
   const particles = Array.from({ length: 28 }, () => ({
@@ -264,7 +268,6 @@ function initLivingWaterCanvas() {
   function render() {
     frame++;
     ctx.clearRect(0, 0, width, height);
-
     const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
     bgGrad.addColorStop(0, "#020713");
     bgGrad.addColorStop(0.5, "#041126");
@@ -277,7 +280,6 @@ function initLivingWaterCanvas() {
       fish.y += Math.sin(frame * 0.02 + fish.size) * 0.3;
       if (fish.speed > 0 && fish.x > width + 150) fish.x = -150;
       if (fish.speed < 0 && fish.x < -150) fish.x = width + 150;
-
       ctx.save();
       ctx.translate(fish.x, fish.y);
       if (fish.speed < 0) ctx.scale(-1, 1);
@@ -316,7 +318,6 @@ function initLivingWaterCanvas() {
       ctx.fillStyle = `rgba(0, 242, 254, ${p.alpha})`;
       ctx.fill();
     });
-
     requestAnimationFrame(render);
   }
   render();
@@ -336,22 +337,18 @@ function setupFileUpload() {
   dropzone.addEventListener("click", (e) => {
     if (e.target !== removeFileBtn && !removeFileBtn.contains(e.target)) fileInput.click();
   });
-
   fileInput.addEventListener("change", (e) => {
-    if (e.target.files && e.target.files[0]) handleUserFile(e.target.files[0]);
+    if (e.target.files?.[0]) handleUserFile(e.target.files[0]);
   });
-
   dropzone.addEventListener("dragover", (e) => {
     e.preventDefault();
     dropzone.classList.add("border-aqua-400", "bg-marine-900/90");
   });
-  dropzone.addEventListener("dragleave", () => {
-    dropzone.classList.remove("border-aqua-400", "bg-marine-900/90");
-  });
+  dropzone.addEventListener("dragleave", () => dropzone.classList.remove("border-aqua-400", "bg-marine-900/90"));
   dropzone.addEventListener("drop", (e) => {
     e.preventDefault();
     dropzone.classList.remove("border-aqua-400", "bg-marine-900/90");
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) handleUserFile(e.dataTransfer.files[0]);
+    if (e.dataTransfer.files?.[0]) handleUserFile(e.dataTransfer.files[0]);
   });
 
   removeFileBtn.addEventListener("click", (e) => {
@@ -428,12 +425,10 @@ function setupAdjustBars() {
 }
 
 function setupVisionSliders() {
-  const confSlider = document.getElementById("confSlider");
-  confSlider.addEventListener("input", (e) => {
+  document.getElementById("confSlider").addEventListener("input", (e) => {
     document.getElementById("confDisplay").textContent = `${e.target.value}%`;
   });
-  const weightSlider = document.getElementById("weightSlider");
-  weightSlider.addEventListener("input", (e) => {
+  document.getElementById("weightSlider").addEventListener("input", (e) => {
     document.getElementById("weightDisplay").textContent = `${parseFloat(e.target.value).toFixed(2)} kg`;
   });
 }
@@ -453,39 +448,45 @@ function setupAnalyzeAction() {
       validationWarning.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
+    if (!activePondId) {
+      alert("Please create or select a pond first.");
+      return;
+    }
     validationWarning.classList.add("hidden");
 
     btn.disabled = true;
     btnSpinner.classList.remove("hidden");
-    btnText.textContent = "SYNTHESIZING NEURAL VISION & TELEMETRY FUSION...";
+    btnText.textContent = currentLang === "te" ? "విశ్లేషణ జరుగుతోంది..." : "SYNTHESIZING NEURAL VISION & TELEMETRY...";
     scanlineLaser.classList.remove("hidden");
     visionLoadingOverlay.classList.remove("hidden");
     visionLoadingOverlay.classList.add("flex");
 
-    const doVal = parseFloat(document.getElementById("sliderDO").value) || 5.5;
-    const tempVal = parseFloat(document.getElementById("sliderTemp").value) || 29.0;
-    const turbVal = parseFloat(document.getElementById("sliderTurb").value) || 30.0;
-    const ammVal = parseFloat(document.getElementById("sliderAmm").value) || 0.03;
-    const phVal = parseFloat(document.getElementById("sliderPH").value) || 7.5;
-    const meanWeight = parseFloat(document.getElementById("weightSlider").value) || 0.35;
-    const confThreshold = (parseFloat(document.getElementById("confSlider").value) / 100).toFixed(2);
+    const inputs = {
+      doVal: parseFloat(document.getElementById("sliderDO").value) || 5.5,
+      tempVal: parseFloat(document.getElementById("sliderTemp").value) || 29.0,
+      turbVal: parseFloat(document.getElementById("sliderTurb").value) || 30.0,
+      ammVal: parseFloat(document.getElementById("sliderAmm").value) || 0.03,
+      phVal: parseFloat(document.getElementById("sliderPH").value) || 7.5,
+    };
 
     const formData = new FormData();
     formData.append("pond_id", activePondId);
     formData.append("file", activeFile);
-    formData.append("dissolved_oxygen", doVal);
-    formData.append("temperature", tempVal);
-    formData.append("turbidity", turbVal);
-    formData.append("ammonia", ammVal);
-    formData.append("ph", phVal);
-    formData.append("mean_weight_kg", meanWeight);
-    formData.append("confidence_threshold", confThreshold);
+    formData.append("dissolved_oxygen", inputs.doVal);
+    formData.append("temperature", inputs.tempVal);
+    formData.append("turbidity", inputs.turbVal);
+    formData.append("ammonia", inputs.ammVal);
+    formData.append("ph", inputs.phVal);
+    formData.append("mean_weight_kg", parseFloat(document.getElementById("weightSlider").value) || 0.35);
+    formData.append("confidence_threshold", (parseFloat(document.getElementById("confSlider").value) / 100).toFixed(2));
 
     try {
       const response = await apiFetch("/api/analyze-full", { method: "POST", body: formData });
       const result = await response.json();
       if (!response.ok) throw new Error(result.detail || `HTTP ${response.status}`);
-      renderResults(result, { doVal, ammVal, tempVal, phVal, turbVal });
+      lastAnalysisPayload = result;
+      lastAnalysisInputs = inputs;
+      renderResults(result, inputs);
       refreshOpenAlertsBadge();
     } catch (err) {
       alert(`AI Execution Error: ${err.message}`);
@@ -522,9 +523,9 @@ function renderResults(data, inputs) {
     statusBanner.className = "rounded-2xl p-5 sm:p-6 border transition-all flex flex-col md:flex-row md:items-center justify-between gap-4 bg-rose-950/60 border-rose-500/60 glow-rose";
     statusIconWrap.className = "p-3.5 rounded-2xl bg-rose-500/25 text-rose-400 border border-rose-500/40";
     statusIconWrap.innerHTML = `<i data-lucide="alert-octagon" class="w-8 h-8"></i>`;
-    statusBannerTitle.textContent = "CRITICAL INTERVENTION REQUIRED";
+    statusBannerTitle.textContent = t("risk_critical");
     statusBannerTitle.className = "text-lg sm:text-xl font-extrabold text-rose-200 tracking-wide";
-    statusBannerSubtitle.textContent = decision.explanations?.[0] || "Lethal water condition detected. Immediate aeration & feeding halt required.";
+    statusBannerSubtitle.textContent = td(decision.explanations?.[0] || "Lethal water condition detected. Immediate aeration & feeding halt required.");
     aeratorActuatorBadge.textContent = "ACTIVATED (100% DUTY)";
     aeratorActuatorBadge.className = "font-bold text-rose-400 text-sm mt-0.5 animate-pulse";
     feederActuatorBadge.textContent = "SAFETY HALTED";
@@ -533,20 +534,29 @@ function renderResults(data, inputs) {
     statusBanner.className = "rounded-2xl p-5 sm:p-6 border transition-all flex flex-col md:flex-row md:items-center justify-between gap-4 bg-amber-950/50 border-amber-500/60";
     statusIconWrap.className = "p-3.5 rounded-2xl bg-amber-500/20 text-amber-400 border border-amber-500/40";
     statusIconWrap.innerHTML = `<i data-lucide="alert-triangle" class="w-8 h-8"></i>`;
-    statusBannerTitle.textContent = "HIGH HEALTH ALERT";
+    statusBannerTitle.textContent = t("risk_high");
     statusBannerTitle.className = "text-lg sm:text-xl font-extrabold text-amber-200 tracking-wide";
-    statusBannerSubtitle.textContent = "Sub-optimal parameters detected. Supplemental aeration active.";
+    statusBannerSubtitle.textContent = currentLang === "te" ? "నీటి పారామితులలో హెచ్చుతగ్గులు గుర్తించబడ్డాయి." : "Sub-optimal parameters detected. Supplemental aeration active.";
     aeratorActuatorBadge.textContent = "SUPPLEMENTAL ACTIVE";
     aeratorActuatorBadge.className = "font-bold text-amber-400 text-sm mt-0.5";
     feederActuatorBadge.textContent = "RATION REDUCED";
     feederActuatorBadge.className = "font-bold text-amber-400 text-sm mt-0.5";
+  } else if (score > 0 || decision.advisory_level.includes("ATTENTION")) {
+    statusBanner.className = "rounded-2xl p-5 sm:p-6 border transition-all flex flex-col md:flex-row md:items-center justify-between gap-4 bg-amber-950/40 border-amber-500/40";
+    statusIconWrap.className = "p-3.5 rounded-2xl bg-amber-500/20 text-amber-400 border border-amber-500/30";
+    statusIconWrap.innerHTML = `<i data-lucide="alert-circle" class="w-8 h-8"></i>`;
+    statusBannerTitle.textContent = t("risk_attention");
+    statusBannerTitle.className = "text-lg sm:text-xl font-extrabold text-amber-100 tracking-wide";
+    statusBannerSubtitle.textContent = currentLang === "te" ? "కొన్ని పారామితులు గమనించవలసిన స్థాయిలో ఉన్నాయి." : "Minor parameter deviation observed. Monitor pond closely.";
+    aeratorActuatorBadge.textContent = "STANDBY (ECO)";
+    feederActuatorBadge.textContent = "SCHEDULED";
   } else {
     statusBanner.className = "rounded-2xl p-5 sm:p-6 border transition-all flex flex-col md:flex-row md:items-center justify-between gap-4 bg-emerald-950/40 border-emerald-500/50 glow-emerald";
     statusIconWrap.className = "p-3.5 rounded-2xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30";
     statusIconWrap.innerHTML = `<i data-lucide="shield-check" class="w-8 h-8"></i>`;
-    statusBannerTitle.textContent = "POND STATUS NORMAL";
+    statusBannerTitle.textContent = t("risk_normal");
     statusBannerTitle.className = "text-lg sm:text-xl font-extrabold text-white tracking-wide";
-    statusBannerSubtitle.textContent = "All 5 critical aquaculture parameters comply with ICAR / FAO guidelines.";
+    statusBannerSubtitle.textContent = currentLang === "te" ? "అన్ని 5 నీటి పారామితులు ICAR / FAO ప్రమాణాల ప్రకారం సురక్షితంగా ఉన్నాయి." : "All 5 critical aquaculture parameters comply with ICAR / FAO guidelines.";
     aeratorActuatorBadge.textContent = "STANDBY (ECO)";
     aeratorActuatorBadge.className = "font-bold text-slate-300 text-sm mt-0.5";
     feederActuatorBadge.textContent = "SCHEDULED";
@@ -555,21 +565,25 @@ function renderResults(data, inputs) {
 
   document.getElementById("annotatedImage").src = vision.annotated_image_base64 || document.getElementById("previewImage").src;
   document.getElementById("annotatedCaption").textContent = `AI Vision: ${vision.fish_count} fish identified (${(vision.latency_ms || 8.3).toFixed(1)} ms)`;
-  document.getElementById("resFishCount").textContent = `${vision.fish_count} fish`;
+  document.getElementById("resFishCount").textContent = `${vision.fish_count}`;
   document.getElementById("resFishConf").textContent = `Mean Conf: ${vision.mean_confidence}%`;
   document.getElementById("resBiomass").textContent = `${vision.estimated_biomass_kg.toFixed(2)} kg`;
 
   const diseaseClass = document.getElementById("resDiseaseClass");
   const diseaseNote = document.getElementById("resDiseaseNote");
   document.getElementById("resDiseaseConf").textContent = `${vision.disease_confidence}%`;
-  if (vision.disease_class !== "Healthy Fish" && !vision.disease_inconclusive) {
+  if (vision.disease_inconclusive) {
+    diseaseClass.className = "text-xs font-bold text-amber-300";
+    diseaseClass.textContent = t("health_inconclusive");
+    diseaseNote.textContent = "";
+  } else if (vision.disease_class !== "Healthy Fish") {
     diseaseClass.className = "text-xs font-bold text-rose-400";
-    diseaseClass.textContent = `⚠️ ${vision.disease_class}`;
-    diseaseNote.textContent = "Visual abnormality detected. Recommend sample isolation and water treatment.";
+    diseaseClass.textContent = `⚠️ ${td(vision.disease_class)}`;
+    diseaseNote.textContent = currentLang === "te" ? "చేపల శరీరంపై అసాధారణ లక్షణాలు కనిపించాయి. నిపుణుల సలహా తీసుకోండి." : "Visual abnormality detected. Recommend sample isolation and water treatment.";
   } else {
     diseaseClass.className = "text-xs font-bold text-emerald-400";
-    diseaseClass.textContent = "✅ Healthy Fish (No external lesions)";
-    diseaseNote.textContent = "Intact fins, clear operculum, and uniform pigmentation.";
+    diseaseClass.textContent = `✅ ${t("health_healthy")}`;
+    diseaseNote.textContent = currentLang === "te" ? "రెక్కలు మరియు మొప్పలు ఆరోగ్యంగా ఉన్నాయి." : "Intact fins, clear operculum, and uniform pigmentation.";
   }
 
   document.getElementById("resDO").textContent = `${inputs.doVal.toFixed(1)} mg/L`;
@@ -584,11 +598,11 @@ function renderResults(data, inputs) {
     water_quality.alerts.forEach((a) => {
       const div = document.createElement("div");
       div.className = `p-2 rounded-xl border text-xs ${a.severity === "CRITICAL" ? "bg-rose-500/15 border-rose-500/30 text-rose-200" : "bg-amber-500/15 border-amber-500/30 text-amber-200"}`;
-      div.innerHTML = `<strong>${a.parameter}:</strong> ${a.explanation}`;
+      div.innerHTML = `<strong>${td(a.parameter)}:</strong> ${td(a.explanation)}`;
       alertsContainer.appendChild(div);
     });
   } else {
-    alertsContainer.innerHTML = `<div class="p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300">All 5 parameters within ICAR / FAO safe limits.</div>`;
+    alertsContainer.innerHTML = `<div class="p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300">${currentLang === "te" ? "అన్ని 5 పారామితులు సురక్షిత పరిధిలో ఉన్నాయి." : "All 5 parameters within ICAR / FAO safe limits."}</div>`;
   }
 
   const hazardsArea = document.getElementById("hazardsArea");
@@ -599,7 +613,7 @@ function renderResults(data, inputs) {
     decision.identified_risk_factors.forEach((rf) => {
       const d = document.createElement("div");
       d.className = "p-1.5 rounded bg-rose-500/15 border border-rose-500/30 text-rose-300";
-      d.textContent = `⚠️ ${rf}`;
+      d.textContent = `⚠️ ${td(rf)}`;
       hazardsList.appendChild(d);
     });
   } else {
@@ -608,11 +622,11 @@ function renderResults(data, inputs) {
 
   const remediationList = document.getElementById("remediationList");
   remediationList.innerHTML = "";
-  const actions = decision.prioritized_actions?.length ? decision.prioritized_actions : ["Maintain scheduled aeration and routine monitoring."];
+  const actions = decision.prioritized_actions?.length ? decision.prioritized_actions : [t("default_action")];
   actions.forEach((act) => {
     const li = document.createElement("li");
     li.className = "p-2 rounded-xl bg-marine-950/70 border border-slate-800 text-slate-300";
-    li.textContent = `🔧 ${act}`;
+    li.textContent = `🔧 ${td(act)}`;
     remediationList.appendChild(li);
   });
 
@@ -621,7 +635,9 @@ function renderResults(data, inputs) {
   const feedHaltAlert = document.getElementById("feedHaltAlert");
   if (feed.feed_halted) {
     feedHaltAlert.classList.remove("hidden");
-    document.getElementById("feedHaltReason").textContent = feed.environmental_adjustments?.join(" ") || "FEEDING HALTED due to water stress.";
+    document.getElementById("feedHaltReason").textContent = currentLang === "te"
+      ? t("feed_halt_msg")
+      : (feed.environmental_adjustments?.join(" ") || t("feed_halt_msg"));
   } else {
     feedHaltAlert.classList.add("hidden");
   }
@@ -630,7 +646,7 @@ function renderResults(data, inputs) {
   resultsSection.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
-// ----------------- TAB 2: ANALYTICS, GROWTH PREDICTION & REPORTS -----------------
+// ----------------- TAB 2: 5-PARAMETER ANALYTICS, GROWTH & REPORTS -----------------
 function setupAnalyticsHandlers() {
   document.querySelectorAll(".period-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -644,42 +660,51 @@ function setupAnalyticsHandlers() {
       loadAnalyticsAndGrowth();
     });
   });
-
-  document.getElementById("seedDemoBtn").addEventListener("click", async () => {
-    const resp = await apiFetch(`/api/analytics/seed-demo?pond_id=${encodeURIComponent(activePondId)}`, { method: "POST" });
-    if (resp.ok) {
-      await loadAnalyticsAndGrowth();
-      await refreshOpenAlertsBadge();
-    }
-  });
 }
 
 async function loadAnalyticsAndGrowth() {
-  if (!authToken) return;
+  if (!authToken || !activePondId) return;
   try {
     const [wResp, gResp] = await Promise.all([
       apiFetch(`/api/analytics/water?pond_id=${encodeURIComponent(activePondId)}&period=${currentPeriod}`),
       apiFetch(`/api/growth/predict?pond_id=${encodeURIComponent(activePondId)}&horizon_days=90`),
     ]);
-    if (wResp.ok) renderWaterChart(await wResp.json());
+    if (wResp.ok) renderWaterCharts(await wResp.json());
     if (gResp.ok) renderGrowthChart(await gResp.json());
   } catch (err) {
     console.error("Analytics load error:", err);
   }
 }
 
-function renderWaterChart(data) {
+function renderWaterCharts(data) {
   const s = data.summary || {};
   document.getElementById("analyticsCountBadge").textContent = `${s.total_readings || 0} readings`;
   document.getElementById("sumAvgDO").textContent = s.avg_do !== null ? `${s.avg_do} mg/L` : "--";
   document.getElementById("sumAvgTemp").textContent = s.avg_temperature !== null ? `${s.avg_temperature} °C` : "--";
   document.getElementById("sumAvgAmm").textContent = s.avg_ammonia !== null ? `${s.avg_ammonia} mg/L` : "--";
   document.getElementById("sumAvgPH").textContent = s.avg_ph !== null ? `${s.avg_ph}` : "--";
+  document.getElementById("sumAvgTurb").textContent = s.avg_turbidity !== null ? `${s.avg_turbidity} NTU` : "--";
 
-  const ctx = document.getElementById("waterHistoryChart").getContext("2d");
-  if (waterChartInstance) waterChartInstance.destroy();
+  const fcEl = document.getElementById("doForecastText");
+  if (data.do_forecast?.predicted_do_mg_l !== undefined) {
+    fcEl.textContent = `Next-step DO Prediction: ${data.do_forecast.predicted_do_mg_l} mg/L (${data.do_forecast.risk_flag || "Checked"})`;
+  } else {
+    fcEl.textContent = "Record 2+ readings to enable RandomForest DO forecast.";
+  }
+
+  const recList = document.getElementById("trendRecommendationsList");
+  recList.innerHTML = "";
+  (data.recommendations || []).forEach((r) => {
+    const li = document.createElement("li");
+    li.textContent = `• ${td(r)}`;
+    recList.appendChild(li);
+  });
 
   const labels = data.series.map((p) => p.bucket);
+
+  // Chart 1: Temperature, pH, Dissolved Oxygen, Ammonia
+  const ctx = document.getElementById("waterHistoryChart").getContext("2d");
+  if (waterChartInstance) waterChartInstance.destroy();
   waterChartInstance = new Chart(ctx, {
     type: "line",
     data: {
@@ -689,6 +714,28 @@ function renderWaterChart(data) {
         { label: "Temperature (°C)", data: data.series.map((p) => p.avg_temperature), borderColor: "#F59E0B", tension: 0.35 },
         { label: "pH", data: data.series.map((p) => p.avg_ph), borderColor: "#34D399", tension: 0.35 },
         { label: "Ammonia x10 (mg/L)", data: data.series.map((p) => (p.avg_ammonia != null ? +(p.avg_ammonia * 10).toFixed(2) : null)), borderColor: "#FB7185", tension: 0.35 },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: "#CBD5E1" } } },
+      scales: {
+        x: { ticks: { color: "#94A3B8" }, grid: { color: "rgba(255,255,255,0.05)" } },
+        y: { ticks: { color: "#94A3B8" }, grid: { color: "rgba(255,255,255,0.05)" } },
+      },
+    },
+  });
+
+  // Chart 2: Turbidity (NTU)
+  const tCtx = document.getElementById("turbidityHistoryChart").getContext("2d");
+  if (turbidityChartInstance) turbidityChartInstance.destroy();
+  turbidityChartInstance = new Chart(tCtx, {
+    type: "bar",
+    data: {
+      labels,
+      datasets: [
+        { label: "Turbidity (NTU)", data: data.series.map((p) => p.avg_turbidity), backgroundColor: "rgba(168, 85, 247, 0.55)", borderColor: "#A855F7", borderWidth: 1 },
       ],
     },
     options: {
@@ -714,11 +761,10 @@ function renderGrowthChart(g) {
   const ctx = document.getElementById("growthForecastChart").getContext("2d");
   if (growthChartInstance) growthChartInstance.destroy();
 
-  const labels = g.forecast_points.map((p) => p.date);
   growthChartInstance = new Chart(ctx, {
     type: "line",
     data: {
-      labels,
+      labels: g.forecast_points.map((p) => p.date),
       datasets: [
         {
           label: "Projected Total Biomass (kg)",
@@ -730,7 +776,7 @@ function renderGrowthChart(g) {
           yAxisID: "y",
         },
         {
-          label: "Projected Mean Fish Weight (kg)",
+          label: "Projected Mean Weight (kg)",
           data: g.forecast_points.map((p) => p.predicted_mean_weight_kg),
           borderColor: "#34D399",
           borderDash: [5, 5],
@@ -753,6 +799,7 @@ function renderGrowthChart(g) {
 }
 
 async function downloadReport(format) {
+  if (!activePondId) return;
   try {
     const resp = await apiFetch(`/api/reports/export?pond_id=${encodeURIComponent(activePondId)}&format=${format}`);
     if (!resp.ok) throw new Error(`Export failed (${resp.status})`);
@@ -817,12 +864,13 @@ async function loadPondsAndAlerts() {
       const opt = document.createElement("option");
       opt.value = p.pond_id;
       opt.className = "bg-marine-950";
-      opt.textContent = `${p.name} (${p.pond_id})`;
+      opt.textContent = `${p.name}`;
       if (p.pond_id === activePondId) opt.selected = true;
       sel.appendChild(opt);
     });
-    if (!ponds.some((p) => p.pond_id === activePondId) && ponds.length) {
+    if ((!activePondId || !ponds.some((p) => p.pond_id === activePondId)) && ponds.length) {
       activePondId = ponds[0].pond_id;
+      localStorage.setItem("aquapro_pond", activePondId);
       sel.value = activePondId;
     }
 
@@ -831,22 +879,27 @@ async function loadPondsAndAlerts() {
     ponds.forEach((p) => {
       const lw = p.latest_water;
       const isSelected = p.pond_id === activePondId;
+      const rStatus = p.risk_status || "NORMAL";
+      const badgeCls = rStatus === "CRITICAL" ? "bg-rose-500/20 text-rose-300 border border-rose-500/40"
+        : (rStatus === "HIGH" || rStatus === "ATTENTION") ? "bg-amber-500/20 text-amber-300 border border-amber-500/40"
+        : "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30";
+
       const card = document.createElement("div");
       card.className = `p-4 rounded-xl border transition-all space-y-2 text-xs ${isSelected ? "bg-aqua-400/10 border-aqua-400/50" : "bg-marine-950/70 border-slate-800"}`;
       card.innerHTML = `
         <div class="flex items-start justify-between gap-2">
           <div>
             <div class="font-bold text-white text-sm">${p.name}</div>
-            <div class="text-[11px] font-mono text-slate-400">${p.pond_id} · ${p.species}</div>
+            <div class="text-[11px] font-mono text-slate-400">${p.species} · ${p.stocking_count} fish</div>
           </div>
-          ${p.open_alerts_count > 0 ? `<span class="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40 font-mono text-[10px]">${p.open_alerts_count} open</span>` : `<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px]">Normal</span>`}
+          <span class="px-2 py-0.5 rounded-full font-mono text-[10px] ${badgeCls}">${td(rStatus)}</span>
         </div>
-        <div class="text-[11px] text-slate-300">Stocking: <span class="font-mono">${p.stocking_count}</span> · Location: ${p.location || "N/A"}</div>
-        <div class="text-[11px] font-mono text-aqua-300">${lw ? `DO: ${lw.dissolved_oxygen} mg/L | NH₃: ${lw.ammonia} | Temp: ${lw.temperature}°C` : "No readings yet"}</div>
+        <div class="text-[11px] font-mono text-aqua-300">${lw ? `DO: ${lw.dissolved_oxygen} | NH₃: ${lw.ammonia} | Temp: ${lw.temperature}°C | pH: ${lw.ph}` : "No readings yet"}</div>
         <div class="pt-1 flex items-center justify-between">
           <button type="button" onclick="selectActivePond('${p.pond_id}')" class="px-3 py-1 rounded-lg bg-aqua-400/15 hover:bg-aqua-400/25 text-aqua-300 font-semibold">
-            ${isSelected ? "Active Pond" : "Monitor Pond"}
+            ${isSelected ? "Selected" : "Select Pond"}
           </button>
+          <span class="text-[10px] text-slate-400 font-mono">${p.open_alerts_count || 0} open alerts</span>
         </div>
       `;
       grid.appendChild(card);
@@ -883,17 +936,21 @@ async function loadAlertsOnly() {
 
   alerts.forEach((a) => {
     const isOpen = a.status === "open";
+    const param = td(a.affected_parameter || "General");
+    const riskLvl = td(a.risk_level || a.advisory_level);
+    const actionTxt = td(a.remediation_summary);
+
     const item = document.createElement("div");
     item.className = `p-3 rounded-xl border space-y-1.5 ${isOpen ? "bg-rose-950/30 border-rose-500/40" : "bg-marine-950/60 border-slate-800"}`;
     item.innerHTML = `
-      <div class="flex items-center justify-between">
-        <span class="font-bold text-white font-mono">${a.pond_id} · ${a.advisory_level}</span>
-        <span class="px-2 py-0.5 rounded text-[10px] font-mono uppercase ${isOpen ? "bg-rose-500/25 text-rose-300" : "bg-slate-800 text-slate-300"}">${a.status}</span>
+      <div class="flex items-center justify-between gap-2">
+        <span class="font-bold text-white">${param}</span>
+        <span class="px-2 py-0.5 rounded text-[10px] font-mono uppercase ${isOpen ? "bg-rose-500/25 text-rose-300" : "bg-slate-800 text-slate-300"}">${riskLvl} (${a.status})</span>
       </div>
-      <div class="text-slate-300">${a.remediation_summary}</div>
+      <div class="text-slate-300">${actionTxt}</div>
       <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono">
-        <span>Risk: ${a.composite_risk_score}/100 · ${String(a.timestamp).slice(0, 16)}</span>
-        ${isOpen && currentUser?.role !== "viewer" ? `<div class="flex gap-1.5">
+        <span>${a.pond_id} · ${String(a.timestamp).slice(0, 16)}</span>
+        ${isOpen ? `<div class="flex gap-1.5">
           <button type="button" onclick="actAlert(${a.id}, 'acknowledge')" class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 hover:bg-amber-500/30">Ack</button>
           <button type="button" onclick="actAlert(${a.id}, 'resolve')" class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30">Resolve</button>
         </div>` : ""}
@@ -917,140 +974,70 @@ async function refreshOpenAlertsBadge() {
   pill.classList.toggle("hidden", count === 0);
 }
 
-// ----------------- TAB 4: IOT & SECURITY MONITORING -----------------
-function setupIotAndSecurityHandlers() {
-  document.getElementById("registerDeviceForm").addEventListener("submit", async (e) => {
+// ----------------- TAB 4: ADMIN (USER ACCOUNTS & SETTINGS) -----------------
+function setupAdminHandlers() {
+  document.getElementById("adminSettingsForm").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const name = document.getElementById("newDeviceName").value.trim();
-    const resp = await apiFetch("/api/iot/devices", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ pond_id: activePondId, name, device_type: "ESP32_WQ_NODE" }),
-    });
-    const data = await resp.json();
-    if (!resp.ok) {
-      alert(data.detail || "Device registration failed.");
-      return;
-    }
-    document.getElementById("deviceCredsModal").classList.remove("hidden");
-    document.getElementById("credDeviceId").textContent = `X-Device-ID: ${data.device.device_id}`;
-    document.getElementById("credApiKey").textContent = `X-Device-Key: ${data.credentials.api_key}`;
-    document.getElementById("credHmac").textContent = `HMAC Secret: ${data.credentials.hmac_secret}`;
-    document.getElementById("newDeviceName").value = "";
-    await loadIotAndSecurity();
-  });
-
-  document.getElementById("sendSimBtn").addEventListener("click", async () => {
     const payload = {
-      pond_id: activePondId,
-      dissolved_oxygen: parseFloat(document.getElementById("simDO").value),
-      ammonia: parseFloat(document.getElementById("simAmm").value),
-      temperature: parseFloat(document.getElementById("simTemp").value),
-      ph: parseFloat(document.getElementById("simPH").value),
-      turbidity: parseFloat(document.getElementById("simTurb").value),
+      default_mean_weight_kg: parseFloat(document.getElementById("setDefaultWeight").value),
+      do_safe_min: parseFloat(document.getElementById("setDoSafeMin").value),
+      do_critical_low: parseFloat(document.getElementById("setDoCritLow").value),
+      ammonia_safe_max: parseFloat(document.getElementById("setAmmSafeMax").value),
     };
-    const resp = await apiFetch("/api/iot/simulate", {
-      method: "POST",
+    const resp = await apiFetch("/api/auth/settings", {
+      method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
-    const data = await resp.json();
-    const box = document.getElementById("simResultBox");
-    box.classList.remove("hidden");
     if (resp.ok) {
-      box.className = "p-2.5 rounded-lg text-xs font-mono bg-aqua-400/10 border border-aqua-400/30 text-aqua-200";
-      box.textContent = `Simulated packet saved (Reading #${data.reading_id}) · Status: ${data.water_quality_status} · Risk: ${data.risk_score}/100${data.alert_created_id ? ` · Alert #${data.alert_created_id} created!` : ""}`;
-      await loadIotAndSecurity();
-      await refreshOpenAlertsBadge();
-    } else {
-      box.className = "p-2.5 rounded-lg text-xs font-mono bg-rose-500/15 border border-rose-500/40 text-rose-300";
-      box.textContent = data.detail || "Simulation error";
+      const msg = document.getElementById("settingsSavedMsg");
+      msg.classList.remove("hidden");
+      setTimeout(() => msg.classList.add("hidden"), 2500);
     }
   });
-
-  document.getElementById("suspiciousOnlyChk").addEventListener("change", loadIotAndSecurity);
 }
 
-async function loadIotAndSecurity() {
-  if (!authToken || currentUser?.role === "viewer") return;
-  const suspiciousOnly = document.getElementById("suspiciousOnlyChk").checked;
-  const [devResp, actResp] = await Promise.all([
-    apiFetch("/api/iot/devices"),
-    apiFetch(`/api/iot/activity?suspicious_only=${suspiciousOnly}`),
+async function loadAdminPanel() {
+  if (!authToken || currentUser?.role !== "admin") return;
+  const [uResp, sResp] = await Promise.all([
+    apiFetch("/api/auth/users"),
+    apiFetch("/api/auth/settings"),
   ]);
 
-  if (devResp.ok) {
-    const { devices } = await devResp.json();
-    const list = document.getElementById("iotDevicesList");
-    list.innerHTML = devices.length ? "" : `<div class="text-slate-400 p-2">No ESP32 devices registered yet.</div>`;
-    devices.forEach((d) => {
-      const row = document.createElement("div");
-      row.className = "p-2.5 rounded-xl bg-marine-950/70 border border-slate-800 flex items-center justify-between gap-2";
-      row.innerHTML = `
-        <div>
-          <div class="font-bold text-white">${d.name} <span class="font-mono text-aqua-400">(${d.device_id})</span></div>
-          <div class="text-[10px] text-slate-400 font-mono">Pond: ${d.pond_id} · Status: ${d.status} · Last Seen: ${d.last_seen_at ? d.last_seen_at.slice(0, 16) : "Never"}</div>
-        </div>
-        ${currentUser?.role === "admin" ? `<button type="button" onclick="toggleDeviceStatus('${d.device_id}', '${d.status === "active" ? "revoked" : "active"}')" class="px-2.5 py-1 rounded-lg border text-[10px] font-bold ${d.status === "active" ? "border-rose-500/40 text-rose-300" : "border-emerald-500/40 text-emerald-300"}">${d.status === "active" ? "Revoke" : "Activate"}</button>` : ""}
-      `;
-      list.appendChild(row);
-    });
-  }
-
-  if (actResp.ok) {
-    const { logs } = await actResp.json();
-    const list = document.getElementById("activityLogsList");
-    list.innerHTML = logs.length ? "" : `<div class="text-slate-400 p-2">No device activity recorded yet.</div>`;
-    logs.forEach((l) => {
-      const row = document.createElement("div");
-      row.className = `p-2.5 rounded-xl border ${l.is_suspicious ? "bg-rose-950/40 border-rose-500/50 text-rose-200" : "bg-marine-950/70 border-slate-800 text-slate-300"}`;
-      row.innerHTML = `
+  if (uResp.ok) {
+    const { users } = await uResp.json();
+    const grid = document.getElementById("adminUsersList");
+    grid.innerHTML = "";
+    users.forEach((u) => {
+      const card = document.createElement("div");
+      card.className = "p-3 rounded-xl bg-marine-950/70 border border-slate-800 space-y-2";
+      card.innerHTML = `
         <div class="flex items-center justify-between">
-          <span class="font-bold">${l.is_suspicious ? "🚨 " : ""}${l.event_type} (${l.device_id})</span>
-          <span class="text-[10px] text-slate-400">${String(l.timestamp).slice(0, 19)}</span>
+          <span class="font-bold text-white">${u.full_name} (@${u.username})</span>
+          <span class="px-2 py-0.5 rounded bg-aqua-400/15 text-aqua-300 font-mono text-[10px]">${u.role}</span>
         </div>
-        <div class="text-[11px] mt-0.5">${l.details} · IP: ${l.ip_address || "internal"}</div>
+        <div class="text-[11px] text-slate-400">${u.email}</div>
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <select onchange="changeUserRole(${u.id}, this.value)" class="bg-marine-900 border border-slate-700 rounded px-2 py-1 text-[11px] text-white">
+            <option value="farmer" ${u.role === "farmer" ? "selected" : ""}>farmer</option>
+            <option value="admin" ${u.role === "admin" ? "selected" : ""}>admin</option>
+          </select>
+          <button type="button" onclick="toggleUserActive(${u.id}, ${!u.is_active})" class="px-2 py-1 rounded border text-[10px] font-bold ${u.is_active ? "border-rose-500/40 text-rose-300" : "border-emerald-500/40 text-emerald-300"}">
+            ${u.is_active ? "Disable" : "Enable"}
+          </button>
+        </div>
       `;
-      list.appendChild(row);
+      grid.appendChild(card);
     });
   }
 
-  if (currentUser?.role === "admin") {
-    const uResp = await apiFetch("/api/auth/users");
-    if (uResp.ok) {
-      const { users } = await uResp.json();
-      const grid = document.getElementById("adminUsersList");
-      grid.innerHTML = "";
-      users.forEach((u) => {
-        const card = document.createElement("div");
-        card.className = "p-3 rounded-xl bg-marine-950/70 border border-slate-800 space-y-2";
-        card.innerHTML = `
-          <div class="flex items-center justify-between">
-            <span class="font-bold text-white">${u.full_name} (@${u.username})</span>
-            <span class="px-2 py-0.5 rounded bg-aqua-400/15 text-aqua-300 font-mono text-[10px]">${u.role}</span>
-          </div>
-          <div class="text-[11px] text-slate-400">${u.email}</div>
-          <div class="flex items-center gap-2 pt-1">
-            <select onchange="changeUserRole(${u.id}, this.value)" class="bg-marine-900 border border-slate-700 rounded px-2 py-1 text-[11px] text-white">
-              <option value="admin" ${u.role === "admin" ? "selected" : ""}>admin</option>
-              <option value="operator" ${u.role === "operator" ? "selected" : ""}>operator</option>
-              <option value="viewer" ${u.role === "viewer" ? "selected" : ""}>viewer</option>
-            </select>
-          </div>
-        `;
-        grid.appendChild(card);
-      });
-    }
+  if (sResp.ok) {
+    const { settings } = await sResp.json();
+    document.getElementById("setDefaultWeight").value = settings.default_mean_weight_kg || "0.35";
+    document.getElementById("setDoSafeMin").value = settings.do_safe_min || "5.0";
+    document.getElementById("setDoCritLow").value = settings.do_critical_low || "3.0";
+    document.getElementById("setAmmSafeMax").value = settings.ammonia_safe_max || "0.05";
   }
-}
-
-async function toggleDeviceStatus(deviceId, nextStatus) {
-  await apiFetch(`/api/iot/devices/${deviceId}/status`, {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ status: nextStatus }),
-  });
-  await loadIotAndSecurity();
 }
 
 async function changeUserRole(userId, role) {
@@ -1063,5 +1050,18 @@ async function changeUserRole(userId, role) {
     const err = await resp.json();
     alert(err.detail || "Role update failed.");
   }
-  await loadIotAndSecurity();
+  await loadAdminPanel();
+}
+
+async function toggleUserActive(userId, nextState) {
+  const resp = await apiFetch(`/api/auth/users/${userId}/status`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ is_active: nextState }),
+  });
+  if (!resp.ok) {
+    const err = await resp.json();
+    alert(err.detail || "Status update failed.");
+  }
+  await loadAdminPanel();
 }

@@ -43,8 +43,9 @@ from aquaculture.database.db import (
     save_decision_alert,
 )
 from aquaculture.api.auth_routes import router as auth_router
-from aquaculture.api.pond_routes import router as pond_router
-from aquaculture.api.iot_routes import router as iot_router
+from aquaculture.api.pond_routes import ensure_pond_access, router as pond_router
+# IoT hardware router — uncomment when connecting ESP32 sensors
+# from aquaculture.api.iot_routes import router as iot_router
 from aquaculture.api.analytics_routes import router as analytics_router
 
 # Initialize database
@@ -67,7 +68,7 @@ app.add_middleware(
 # Register modular enterprise routers
 app.include_router(auth_router)
 app.include_router(pond_router)
-app.include_router(iot_router)
+# app.include_router(iot_router)  # Deferred until hardware integration
 app.include_router(analytics_router)
 
 # Pydantic Schemas
@@ -99,8 +100,9 @@ def health_check():
 @app.post("/api/water-quality/validate")
 def validate_water(
     reading: WaterReadingInput,
-    _user: Dict[str, Any] = Depends(require_roles("admin", "operator")),
+    current_user: Dict[str, Any] = Depends(require_roles("admin", "farmer")),
 ):
+    ensure_pond_access(reading.pond_id, current_user)
     res = validate_single_reading(
         temperature=reading.temperature,
         ph=reading.ph,
@@ -142,7 +144,7 @@ def get_water_risk(
 async def detect_fish(
     file: UploadFile = File(...),
     confidence_threshold: float = Form(0.35),
-    _user: Dict[str, Any] = Depends(require_roles("admin", "operator")),
+    _user: Dict[str, Any] = Depends(require_roles("admin", "farmer")),
 ):
     contents = await file.read()
     nparr = np.frombuffer(contents, np.uint8)
@@ -167,7 +169,7 @@ async def detect_fish(
 async def classify_health(
     file: UploadFile = File(...),
     confidence_threshold: float = Form(0.60),
-    _user: Dict[str, Any] = Depends(require_roles("admin", "operator")),
+    _user: Dict[str, Any] = Depends(require_roles("admin", "farmer")),
 ):
     contents = await file.read()
     nparr = np.frombuffer(contents, np.uint8)
@@ -210,8 +212,9 @@ def get_decision_recommendation(
 def get_water_records(
     pond_id: str = "pond_1",
     limit: int = 50,
-    _user: Dict[str, Any] = Depends(get_current_user),
+    current_user: Dict[str, Any] = Depends(get_current_user),
 ):
+    ensure_pond_access(pond_id, current_user)
     return get_recent_water_readings(pond_id, limit=limit)
 
 @app.get("/api/presets")
@@ -280,7 +283,7 @@ async def analyze_full(
     turbidity: float = Form(25.0),
     mean_weight_kg: float = Form(0.35),
     confidence_threshold: float = Form(0.30),
-    _user: Dict[str, Any] = Depends(require_roles("admin", "operator")),
+    current_user: Dict[str, Any] = Depends(require_roles("admin", "farmer")),
 ):
     """
     Unified full-system multi-modal analysis endpoint:
@@ -293,8 +296,7 @@ async def analyze_full(
     import time
     start_time = time.time()
 
-    if not get_pond(pond_id):
-        raise HTTPException(status_code=404, detail=f"Pond '{pond_id}' not found.")
+    ensure_pond_access(pond_id, current_user)
     
     img_bgr = None
     if file is not None and file.filename:
@@ -393,13 +395,21 @@ async def analyze_full(
         if decision.get("advisory_level") != "OPTIMAL_NORMAL" or wq_risk.get("overall_status") != "OPTIMAL":
             actions_list = decision.get("prioritized_action_items", [])
             summary = "; ".join(actions_list[:3]) if actions_list else "Abnormal pond condition detected."
+            affected_params = [a.get("parameter", "Water") for a in wq_risk.get("active_alerts", [])]
+            if disease_class != "Healthy Fish" and not disease_inconclusive:
+                affected_params.append(f"Fish Health ({disease_class})")
+            param_label = ", ".join(affected_params) if affected_params else "Water & Health"
+            adv = decision.get("advisory_level", "ATTENTION_ADVISED")
+            risk_lvl = "CRITICAL" if "CRITICAL" in adv else ("HIGH" if "HIGH" in adv else "ATTENTION")
             save_decision_alert(
                 pond_id=pond_id,
-                advisory_level=decision.get("advisory_level", "ATTENTION_ADVISED"),
+                advisory_level=adv,
                 composite_risk_score=int(decision.get("composite_risk_score", 0)),
                 active_alerts_count=len(wq_risk.get("active_alerts", [])),
                 remediation_summary=summary,
                 alert_source="dashboard_full_analysis",
+                affected_parameter=param_label,
+                risk_level=risk_lvl,
             )
     except Exception:
         pass

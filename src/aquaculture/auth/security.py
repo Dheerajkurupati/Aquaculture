@@ -19,7 +19,7 @@ from aquaculture.config import ACCESS_TOKEN_EXPIRE_MINUTES, JWT_SECRET_KEY
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
-VALID_ROLES = {"admin", "operator", "viewer"}
+VALID_ROLES = {"farmer", "admin"}
 
 
 def hash_password(password: str) -> str:

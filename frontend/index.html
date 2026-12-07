@@ -251,9 +251,9 @@
           <span data-i18n="tab_ponds">Ponds & Alerts</span>
           <span id="openAlertsPill" class="hidden px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[10px] font-mono">0</span>
         </button>
-        <button type="button" id="navTabIot" data-tab="iot" class="nav-tab px-3 py-1.5 rounded-xl border border-transparent text-slate-300 hover:text-white hover:bg-marine-900/80 transition-all flex items-center gap-1.5 whitespace-nowrap">
-          <i data-lucide="cpu" class="w-3.5 h-3.5"></i>
-          <span data-i18n="tab_iot">IoT & Security</span>
+        <button type="button" id="navTabAdmin" data-tab="admin" class="nav-tab hidden px-3 py-1.5 rounded-xl border border-transparent text-slate-300 hover:text-white hover:bg-marine-900/80 transition-all flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="shield" class="w-3.5 h-3.5"></i>
+          <span data-i18n="tab_admin">Admin</span>
         </button>
       </nav>
 
@@ -667,47 +667,53 @@
             <button type="button" data-period="weekly" class="period-btn px-3 py-1 rounded-lg text-slate-400 hover:text-white font-semibold" data-i18n="btn_weekly">Weekly</button>
             <button type="button" data-period="monthly" class="period-btn px-3 py-1 rounded-lg text-slate-400 hover:text-white font-semibold" data-i18n="btn_monthly">Monthly</button>
           </div>
-          <button type="button" id="seedDemoBtn" class="px-3 py-1.5 rounded-xl bg-aqua-400/10 hover:bg-aqua-400/20 border border-aqua-400/30 text-aqua-300 font-semibold transition-all" data-i18n="btn_seed_demo">
-            Populate 14-Day Demo History
-          </button>
         </div>
       </div>
 
-      <!-- Water Analytics Chart + Summary -->
+      <!-- Water Analytics Charts (All 5 Parameters) + Summary & Reports -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div class="lg:col-span-8 glass-card rounded-2xl p-5 space-y-3">
+        <div class="lg:col-span-8 glass-card rounded-2xl p-5 space-y-4">
           <div class="flex items-center justify-between pb-2 border-b border-aqua-500/20">
-            <h3 class="text-sm font-bold text-white">Water Quality Historical Trend (DO, Temp, pH, NH₃)</h3>
+            <h3 class="text-sm font-bold text-white">5-Parameter Water Quality Trend (Temp, pH, DO, Ammonia, Turbidity)</h3>
             <span id="analyticsCountBadge" class="text-xs font-mono text-aqua-400">0 readings</span>
           </div>
-          <div class="h-[300px] w-full">
+          <div class="h-[260px] w-full">
             <canvas id="waterHistoryChart"></canvas>
+          </div>
+          <div class="pt-2 border-t border-slate-800/70">
+            <div class="text-xs font-semibold text-slate-300 mb-2">Turbidity Trend (NTU)</div>
+            <div class="h-[140px] w-full">
+              <canvas id="turbidityHistoryChart"></canvas>
+            </div>
           </div>
         </div>
 
         <div class="lg:col-span-4 glass-card rounded-2xl p-5 flex flex-col justify-between space-y-4">
-          <div>
-            <h3 data-i18n="reports_title" class="text-sm font-bold text-white pb-2 border-b border-aqua-500/20 mb-3">Downloadable Pond Reports</h3>
-            <div id="analyticsSummaryGrid" class="grid grid-cols-2 gap-2.5 text-xs mb-4">
-              <div class="p-3 rounded-xl bg-marine-950/70 border border-slate-800"><div class="text-slate-400 text-[10px]">Avg DO</div><div id="sumAvgDO" class="font-mono font-bold text-white text-base">--</div></div>
-              <div class="p-3 rounded-xl bg-marine-950/70 border border-slate-800"><div class="text-slate-400 text-[10px]">Avg Temp</div><div id="sumAvgTemp" class="font-mono font-bold text-white text-base">--</div></div>
-              <div class="p-3 rounded-xl bg-marine-950/70 border border-slate-800"><div class="text-slate-400 text-[10px]">Avg Ammonia</div><div id="sumAvgAmm" class="font-mono font-bold text-white text-base">--</div></div>
-              <div class="p-3 rounded-xl bg-marine-950/70 border border-slate-800"><div class="text-slate-400 text-[10px]">Avg pH</div><div id="sumAvgPH" class="font-mono font-bold text-white text-base">--</div></div>
+          <div class="space-y-4">
+            <h3 data-i18n="reports_title" class="text-sm font-bold text-white pb-2 border-b border-aqua-500/20">Downloadable Reports</h3>
+            <div id="analyticsSummaryGrid" class="grid grid-cols-2 gap-2.5 text-xs">
+              <div class="p-2.5 rounded-xl bg-marine-950/70 border border-slate-800"><div class="text-slate-400 text-[10px]">Avg DO</div><div id="sumAvgDO" class="font-mono font-bold text-white text-sm">--</div></div>
+              <div class="p-2.5 rounded-xl bg-marine-950/70 border border-slate-800"><div class="text-slate-400 text-[10px]">Avg Temp</div><div id="sumAvgTemp" class="font-mono font-bold text-white text-sm">--</div></div>
+              <div class="p-2.5 rounded-xl bg-marine-950/70 border border-slate-800"><div class="text-slate-400 text-[10px]">Avg Ammonia</div><div id="sumAvgAmm" class="font-mono font-bold text-white text-sm">--</div></div>
+              <div class="p-2.5 rounded-xl bg-marine-950/70 border border-slate-800"><div class="text-slate-400 text-[10px]">Avg pH</div><div id="sumAvgPH" class="font-mono font-bold text-white text-sm">--</div></div>
+              <div class="col-span-2 p-2.5 rounded-xl bg-marine-950/70 border border-slate-800 flex items-center justify-between"><span class="text-slate-400 text-[10px]">Avg Turbidity</span><span id="sumAvgTurb" class="font-mono font-bold text-white text-sm">--</span></div>
+            </div>
+
+            <div id="doForecastCard" class="p-3 rounded-xl bg-aqua-400/10 border border-aqua-400/25 text-xs space-y-1">
+              <div class="font-bold text-aqua-300">Near-Term DO Forecast & Trend Advice</div>
+              <div id="doForecastText" class="text-slate-300 font-mono text-[11px]">Record 2+ readings to enable RandomForest DO forecast.</div>
+              <ul id="trendRecommendationsList" class="text-[11px] text-slate-300 space-y-1 pt-1"></ul>
             </div>
           </div>
 
           <div class="space-y-2 text-xs">
             <button type="button" onclick="downloadReport('pdf')" class="w-full py-2.5 px-4 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-200 font-bold flex items-center justify-center gap-2 transition-all">
               <i data-lucide="file-text" class="w-4 h-4"></i>
-              <span data-i18n="btn_pdf">Download PDF</span>
-            </button>
-            <button type="button" onclick="downloadReport('xlsx')" class="w-full py-2.5 px-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-200 font-bold flex items-center justify-center gap-2 transition-all">
-              <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
-              <span data-i18n="btn_excel">Download Excel (.xlsx)</span>
+              <span data-i18n="btn_pdf">Download PDF Report</span>
             </button>
             <button type="button" onclick="downloadReport('csv')" class="w-full py-2.5 px-4 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-200 font-bold flex items-center justify-center gap-2 transition-all">
               <i data-lucide="download" class="w-4 h-4"></i>
-              <span data-i18n="btn_csv">Download CSV</span>
+              <span data-i18n="btn_csv">Download CSV Report</span>
             </button>
           </div>
         </div>
@@ -815,70 +821,44 @@
     </div>
 
     <!-- ================================================================ -->
-    <!-- TAB 4: IOT HARDWARE READINESS, SIMULATOR & SECURITY MONITORING   -->
+    <!-- TAB 4: ADMIN (USER ACCOUNTS & BASIC APPLICATION SETTINGS)        -->
     <!-- ================================================================ -->
-    <div id="tab-iot" class="tab-panel hidden space-y-6">
+    <div id="tab-admin" class="tab-panel hidden space-y-6">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-
-        <!-- ESP32 Device Registry & Simulator -->
-        <div class="lg:col-span-6 glass-card rounded-2xl p-5 space-y-4">
+        <div class="lg:col-span-7 glass-card rounded-2xl p-5 space-y-4">
           <div class="flex items-center justify-between pb-3 border-b border-aqua-500/20">
-            <h2 data-i18n="iot_title" class="text-base font-bold text-white">ESP32 IoT Device Registry & Simulator</h2>
-            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-aqua-400/10 text-aqua-300 border border-aqua-400/30">/api/iot/ingest</span>
+            <h2 data-i18n="admin_users_title" class="text-base font-bold text-white">User Accounts Management (Admin)</h2>
+            <span class="text-xs font-mono text-aqua-400">2-Role RBAC (farmer / admin)</span>
           </div>
+          <div id="adminUsersList" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs"></div>
+        </div>
 
-          <!-- Register ESP32 Device -->
-          <form id="registerDeviceForm" class="p-3.5 rounded-xl bg-marine-950/70 border border-slate-800 flex flex-col sm:flex-row gap-2 text-xs">
-            <input type="text" id="newDeviceName" required placeholder="ESP32 Pond Node #1" class="flex-1 px-3 py-2 rounded-lg bg-marine-900 border border-slate-700 text-white">
-            <button type="submit" class="px-4 py-2 rounded-lg bg-aqua-400 text-marine-950 font-bold whitespace-nowrap">+ Register ESP32</button>
-          </form>
-
-          <div id="deviceCredsModal" class="hidden p-3.5 rounded-xl bg-emerald-950/60 border border-emerald-500/40 text-xs space-y-1.5 font-mono">
-            <div class="font-bold text-emerald-300">New ESP32 Credentials (Copy Now):</div>
-            <div id="credDeviceId" class="text-white"></div>
-            <div id="credApiKey" class="text-aqua-300 break-all"></div>
-            <div id="credHmac" class="text-slate-300 break-all"></div>
+        <div class="lg:col-span-5 glass-card rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between pb-3 border-b border-aqua-500/20">
+            <h2 data-i18n="admin_settings_title" class="text-base font-bold text-white">Basic Application Settings (Admin)</h2>
+            <span class="text-xs font-mono text-emerald-400">System Defaults</span>
           </div>
-
-          <div id="iotDevicesList" class="space-y-2 max-h-[220px] overflow-y-auto text-xs"></div>
-
-          <!-- Simulated Sensor Packet Sender -->
-          <div class="pt-3 border-t border-slate-800 space-y-3">
-            <div class="text-xs font-bold text-white">Simulate Live ESP32 Telemetry Packet (Tests Auto-Alerts):</div>
-            <div class="grid grid-cols-5 gap-2 text-xs">
-              <div><label class="text-[10px] text-slate-400">DO</label><input type="number" id="simDO" value="2.4" step="0.1" class="w-full px-2 py-1.5 rounded bg-marine-950 border border-slate-700 text-white font-mono"></div>
-              <div><label class="text-[10px] text-slate-400">NH₃</label><input type="number" id="simAmm" value="0.14" step="0.01" class="w-full px-2 py-1.5 rounded bg-marine-950 border border-slate-700 text-white font-mono"></div>
-              <div><label class="text-[10px] text-slate-400">Temp</label><input type="number" id="simTemp" value="30.5" step="0.5" class="w-full px-2 py-1.5 rounded bg-marine-950 border border-slate-700 text-white font-mono"></div>
-              <div><label class="text-[10px] text-slate-400">pH</label><input type="number" id="simPH" value="8.6" step="0.1" class="w-full px-2 py-1.5 rounded bg-marine-950 border border-slate-700 text-white font-mono"></div>
-              <div><label class="text-[10px] text-slate-400">Turb</label><input type="number" id="simTurb" value="42" step="1" class="w-full px-2 py-1.5 rounded bg-marine-950 border border-slate-700 text-white font-mono"></div>
+          <form id="adminSettingsForm" class="space-y-3 text-xs">
+            <div>
+              <label class="block text-slate-300 font-semibold mb-1">Default Mean Fish Weight (kg)</label>
+              <input type="number" step="0.01" id="setDefaultWeight" class="w-full px-3 py-2 rounded-lg bg-marine-950 border border-slate-700 text-white font-mono">
             </div>
-            <button type="button" id="sendSimBtn" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition-all">
-              Send Simulated Sensor Packet to Backend
-            </button>
-            <div id="simResultBox" class="hidden p-2.5 rounded-lg text-xs font-mono"></div>
-          </div>
+            <div>
+              <label class="block text-slate-300 font-semibold mb-1">Dissolved Oxygen Safe Min (mg/L)</label>
+              <input type="number" step="0.1" id="setDoSafeMin" class="w-full px-3 py-2 rounded-lg bg-marine-950 border border-slate-700 text-white font-mono">
+            </div>
+            <div>
+              <label class="block text-slate-300 font-semibold mb-1">Dissolved Oxygen Critical Low (mg/L)</label>
+              <input type="number" step="0.1" id="setDoCritLow" class="w-full px-3 py-2 rounded-lg bg-marine-950 border border-slate-700 text-white font-mono">
+            </div>
+            <div>
+              <label class="block text-slate-300 font-semibold mb-1">Ammonia Safe Max (mg/L)</label>
+              <input type="number" step="0.01" id="setAmmSafeMax" class="w-full px-3 py-2 rounded-lg bg-marine-950 border border-slate-700 text-white font-mono">
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-aqua-400 text-marine-950 font-bold">Save Application Settings</button>
+            <div id="settingsSavedMsg" class="hidden text-emerald-400 font-mono text-center">Settings saved!</div>
+          </form>
         </div>
-
-        <!-- Suspicious Activity Monitor -->
-        <div class="lg:col-span-6 glass-card rounded-2xl p-5 space-y-4">
-          <div class="flex items-center justify-between pb-3 border-b border-aqua-500/20">
-            <h2 data-i18n="security_title" class="text-base font-bold text-white">Suspicious Device Activity & Security Monitor</h2>
-            <label class="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
-              <input type="checkbox" id="suspiciousOnlyChk" class="accent-rose-500">
-              <span>Suspicious Only</span>
-            </label>
-          </div>
-          <div id="activityLogsList" class="space-y-2 max-h-[430px] overflow-y-auto text-xs font-mono"></div>
-        </div>
-      </div>
-
-      <!-- Admin User & Role Management -->
-      <div id="adminUsersSection" class="hidden glass-card rounded-2xl p-5 space-y-4">
-        <div class="flex items-center justify-between pb-3 border-b border-aqua-500/20">
-          <h2 data-i18n="users_title" class="text-base font-bold text-white">User & Role Management (Admin)</h2>
-          <span class="text-xs font-mono text-aqua-400">RBAC Enforcement</span>
-        </div>
-        <div id="adminUsersList" class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs"></div>
       </div>
     </div>
 

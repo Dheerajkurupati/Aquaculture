@@ -51,16 +51,18 @@ def init_db() -> None:
                 email TEXT UNIQUE NOT NULL,
                 full_name TEXT NOT NULL,
                 password_hash TEXT NOT NULL,
-                role TEXT NOT NULL DEFAULT 'operator',
+                role TEXT NOT NULL DEFAULT 'farmer',
                 is_active INTEGER NOT NULL DEFAULT 1,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         """)
+        cursor.execute("UPDATE users SET role = 'farmer' WHERE role IN ('operator', 'viewer')")
 
         # 2. Ponds table
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS ponds (
                 pond_id TEXT PRIMARY KEY,
+                owner_user_id INTEGER DEFAULT 1,
                 name TEXT NOT NULL,
                 species TEXT DEFAULT 'Rohu (Labeo rohita)',
                 volume_liters REAL DEFAULT 50000.0,
@@ -72,6 +74,7 @@ def init_db() -> None:
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         """)
+        _ensure_column(cursor, "ponds", "owner_user_id", "INTEGER DEFAULT 1")
         _ensure_column(cursor, "ponds", "location", "TEXT DEFAULT 'Main Farm Sector'")
         _ensure_column(cursor, "ponds", "stocking_count", "INTEGER DEFAULT 1000")
         _ensure_column(cursor, "ponds", "initial_mean_weight_kg", "REAL DEFAULT 0.05")
@@ -135,6 +138,25 @@ def init_db() -> None:
         _ensure_column(cursor, "decision_alerts", "status", "TEXT DEFAULT 'open'")
         _ensure_column(cursor, "decision_alerts", "acknowledged_by", "TEXT")
         _ensure_column(cursor, "decision_alerts", "acknowledged_at", "TIMESTAMP")
+        _ensure_column(cursor, "decision_alerts", "affected_parameter", "TEXT DEFAULT 'General'")
+        _ensure_column(cursor, "decision_alerts", "risk_level", "TEXT DEFAULT 'MEDIUM'")
+
+        # 5b. Application Settings (Admin-configurable basic thresholds)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS app_settings (
+                setting_key TEXT PRIMARY KEY,
+                setting_value TEXT NOT NULL,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        default_settings = {
+            "default_mean_weight_kg": "0.35",
+            "do_safe_min": "5.0",
+            "do_critical_low": "3.0",
+            "ammonia_safe_max": "0.05",
+        }
+        for k, v in default_settings.items():
+            cursor.execute("INSERT OR IGNORE INTO app_settings (setting_key, setting_value) VALUES (?, ?)", (k, v))
 
         # 6. IoT Device Registry (ESP32 & Water Quality Nodes)
         cursor.execute("""
@@ -197,7 +219,7 @@ def create_user(
     email: str,
     full_name: str,
     password_hash: str,
-    role: str = "operator",
+    role: str = "farmer",
 ) -> Dict[str, Any]:
     with get_connection() as conn:
         cursor = conn.cursor()
@@ -262,10 +284,13 @@ def update_user_status(user_id: int, is_active: bool) -> Optional[Dict[str, Any]
 
 # ----------------- MULTI-POND MANAGEMENT OPERATIONS -----------------
 
-def list_ponds() -> List[Dict[str, Any]]:
+def list_ponds(owner_user_id: Optional[int] = None) -> List[Dict[str, Any]]:
     with get_connection() as conn:
         cursor = conn.cursor()
-        cursor.execute("SELECT * FROM ponds ORDER BY created_at ASC")
+        if owner_user_id is not None:
+            cursor.execute("SELECT * FROM ponds WHERE owner_user_id = ? ORDER BY created_at ASC", (owner_user_id,))
+        else:
+            cursor.execute("SELECT * FROM ponds ORDER BY created_at ASC")
         return [dict(r) for r in cursor.fetchall()]
 
 
@@ -286,14 +311,15 @@ def create_pond(
     stocking_count: int = 1000,
     initial_mean_weight_kg: float = 0.05,
     stocked_at: Optional[str] = None,
+    owner_user_id: int = 1,
 ) -> Dict[str, Any]:
     stocked_date = stocked_at or datetime.utcnow().date().isoformat()
     with get_connection() as conn:
         cursor = conn.cursor()
         cursor.execute("""
-            INSERT INTO ponds (pond_id, name, species, volume_liters, location, stocking_count, initial_mean_weight_kg, stocked_at, status)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active')
-        """, (pond_id, name, species, volume_liters, location, stocking_count, initial_mean_weight_kg, stocked_date))
+            INSERT INTO ponds (pond_id, owner_user_id, name, species, volume_liters, location, stocking_count, initial_mean_weight_kg, stocked_at, status)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'active')
+        """, (pond_id, owner_user_id, name, species, volume_liters, location, stocking_count, initial_mean_weight_kg, stocked_date))
         conn.commit()
     return get_pond(pond_id)  # type: ignore[return-value]
 
@@ -423,34 +449,70 @@ def save_decision_alert(
     remediation_summary: str,
     alert_source: str = "manual_analysis",
     timestamp: Optional[str] = None,
+    affected_parameter: str = "General",
+    risk_level: str = "MEDIUM",
 ) -> int:
     ts = timestamp or datetime.utcnow().isoformat()
     with get_connection() as conn:
         cursor = conn.cursor()
         cursor.execute("""
             INSERT INTO decision_alerts
-            (pond_id, timestamp, advisory_level, composite_risk_score, active_alerts_count, remediation_summary, alert_source, status)
-            VALUES (?, ?, ?, ?, ?, ?, ?, 'open')
-        """, (pond_id, ts, advisory_level, composite_risk_score, active_alerts_count, remediation_summary, alert_source))
+            (pond_id, timestamp, advisory_level, composite_risk_score, active_alerts_count, remediation_summary, alert_source, status, affected_parameter, risk_level)
+            VALUES (?, ?, ?, ?, ?, ?, ?, 'open', ?, ?)
+        """, (pond_id, ts, advisory_level, composite_risk_score, active_alerts_count, remediation_summary, alert_source, affected_parameter, risk_level))
         conn.commit()
         return cursor.lastrowid
 
 
-def list_alerts(pond_id: Optional[str] = None, status: Optional[str] = None, limit: int = 100) -> List[Dict[str, Any]]:
-    query = "SELECT * FROM decision_alerts WHERE 1=1"
+def list_alerts(
+    pond_id: Optional[str] = None,
+    status: Optional[str] = None,
+    limit: int = 100,
+    owner_user_id: Optional[int] = None,
+) -> List[Dict[str, Any]]:
+    query = """
+        SELECT a.* FROM decision_alerts a
+        LEFT JOIN ponds p ON a.pond_id = p.pond_id
+        WHERE 1=1
+    """
     params: List[Any] = []
+    if owner_user_id is not None:
+        query += " AND p.owner_user_id = ?"
+        params.append(owner_user_id)
     if pond_id:
-        query += " AND pond_id = ?"
+        query += " AND a.pond_id = ?"
         params.append(pond_id)
     if status:
-        query += " AND status = ?"
+        query += " AND a.status = ?"
         params.append(status)
-    query += " ORDER BY timestamp DESC LIMIT ?"
+    query += " ORDER BY a.timestamp DESC LIMIT ?"
     params.append(limit)
     with get_connection() as conn:
         cursor = conn.cursor()
         cursor.execute(query, params)
         return [dict(r) for r in cursor.fetchall()]
+
+
+def get_app_settings() -> Dict[str, str]:
+    with get_connection() as conn:
+        cursor = conn.cursor()
+        cursor.execute("SELECT setting_key, setting_value FROM app_settings")
+        return {row[0]: row[1] for row in cursor.fetchall()}
+
+
+def update_app_settings(updates: Dict[str, Any]) -> Dict[str, str]:
+    now = datetime.utcnow().isoformat()
+    with get_connection() as conn:
+        cursor = conn.cursor()
+        for k, v in updates.items():
+            if v is not None:
+                cursor.execute("""
+                    INSERT INTO app_settings (setting_key, setting_value, updated_at)
+                    VALUES (?, ?, ?)
+                    ON CONFLICT(setting_key) DO UPDATE SET setting_value = excluded.setting_value, updated_at = excluded.updated_at
+                """, (str(k), str(v), now))
+        conn.commit()
+    return get_app_settings()
 
 
 def update_alert_status(alert_id: int, new_status: str, actor_username: str) -> Optional[Dict[str, Any]]:

@@ -1,28 +1,27 @@
 """
-Historical Analytics, Fish Growth Prediction & Downloadable Reports (PDF / Excel / CSV).
+Historical Analytics (5 Water Parameters), Fish Growth Prediction & Downloadable Reports (PDF / CSV).
 """
 
 import io
 import math
 from datetime import datetime, timedelta
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
 import pandas as pd
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Query
 from fastapi.responses import StreamingResponse
 from fpdf import FPDF
 
-from aquaculture.auth.security import get_current_user, require_roles
+from aquaculture.api.pond_routes import ensure_pond_access
+from aquaculture.auth.security import get_current_user
+from aquaculture.config import WATER_QUALITY_THRESHOLDS
 from aquaculture.database.db import (
-    get_pond,
     get_recent_vision_analyses,
     get_recent_water_readings,
     get_water_readings_since,
     list_alerts,
-    save_decision_alert,
-    save_vision_analysis,
-    save_water_reading,
 )
+from aquaculture.water_quality.prediction import forecast_next_reading
 
 router = APIRouter(tags=["Analytics, Growth & Reports"])
 
@@ -37,7 +36,7 @@ SPECIES_BASE_GROWTH_KG_DAY = {
 
 
 def _safe_ascii(text: Any) -> str:
-    """Strips non-latin1 characters so standard PDF fonts render cleanly without errors."""
+    """Strips non-latin1 characters so standard PDF fonts render cleanly."""
     return str(text or "").encode("latin-1", "replace").decode("latin-1")
 
 
@@ -45,12 +44,13 @@ def _safe_ascii(text: Any) -> str:
 def get_water_analytics(
     pond_id: str = Query("pond_1"),
     period: str = Query("daily", pattern="^(daily|weekly|monthly)$"),
-    _user: Dict[str, Any] = Depends(get_current_user),
+    current_user: Dict[str, Any] = Depends(get_current_user),
 ):
-    """Returns time-bucketed (daily/weekly/monthly) water telemetry aggregates and summary stats."""
-    pond = get_pond(pond_id)
-    if not pond:
-        raise HTTPException(status_code=404, detail=f"Pond '{pond_id}' not found.")
+    """
+    Returns time-bucketed (daily/weekly/monthly) aggregates for all 5 water parameters
+    (temperature, pH, dissolved oxygen, ammonia, turbidity), plus DO forecast and trend advice.
+    """
+    ensure_pond_access(pond_id, current_user)
 
     lookback_days = {"daily": 30, "weekly": 90, "monthly": 365}[period]
     since_iso = (datetime.utcnow() - timedelta(days=lookback_days)).isoformat()
@@ -69,11 +69,14 @@ def get_water_analytics(
                 "avg_ammonia": None,
                 "avg_turbidity": None,
             },
+            "thresholds": WATER_QUALITY_THRESHOLDS,
+            "do_forecast": None,
+            "recommendations": ["Record pond water readings on the Live Monitor tab to view historical trends."],
         }
 
     df = pd.DataFrame(readings)
     df["dt"] = pd.to_datetime(df["timestamp"], errors="coerce")
-    df = df.dropna(subset=["dt"])
+    df = df.dropna(subset=["dt"]).sort_values("dt")
 
     if period == "daily":
         df["bucket"] = df["dt"].dt.strftime("%Y-%m-%d")
@@ -87,11 +90,9 @@ def get_water_analytics(
         .agg(
             readings_count=("id", "count"),
             avg_do=("dissolved_oxygen", "mean"),
-            min_do=("dissolved_oxygen", "min"),
             avg_temperature=("temperature", "mean"),
             avg_ph=("ph", "mean"),
             avg_ammonia=("ammonia", "mean"),
-            max_ammonia=("ammonia", "max"),
             avg_turbidity=("turbidity", "mean"),
         )
         .reset_index()
@@ -103,11 +104,9 @@ def get_water_analytics(
             "bucket": row["bucket"],
             "readings_count": int(row["readings_count"]),
             "avg_do": round(float(row["avg_do"]), 2) if pd.notna(row["avg_do"]) else None,
-            "min_do": round(float(row["min_do"]), 2) if pd.notna(row["min_do"]) else None,
             "avg_temperature": round(float(row["avg_temperature"]), 2) if pd.notna(row["avg_temperature"]) else None,
             "avg_ph": round(float(row["avg_ph"]), 2) if pd.notna(row["avg_ph"]) else None,
             "avg_ammonia": round(float(row["avg_ammonia"]), 3) if pd.notna(row["avg_ammonia"]) else None,
-            "max_ammonia": round(float(row["max_ammonia"]), 3) if pd.notna(row["max_ammonia"]) else None,
             "avg_turbidity": round(float(row["avg_turbidity"]), 1) if pd.notna(row["avg_turbidity"]) else None,
         })
 
@@ -120,7 +119,42 @@ def get_water_analytics(
         "avg_turbidity": round(float(df["turbidity"].mean()), 1) if df["turbidity"].notna().any() else None,
     }
 
-    return {"pond_id": pond_id, "period": period, "series": series, "summary": summary}
+    # Near-term DO prediction using existing RandomForest model
+    do_forecast = None
+    do_vals = df["dissolved_oxygen"].dropna().tolist()
+    temp_vals = df["temperature"].dropna().tolist()
+    if len(do_vals) >= 2:
+        try:
+            do_forecast = forecast_next_reading(
+                recent_do_values=[float(v) for v in do_vals[-5:]],
+                recent_temp=float(temp_vals[-1]) if temp_vals else 28.5,
+                target_hour=(datetime.utcnow().hour + 2) % 24,
+            )
+        except Exception:
+            do_forecast = None
+
+    # Trend-based recommendations
+    recommendations: List[str] = []
+    if summary["avg_do"] is not None and summary["avg_do"] < 5.0:
+        recommendations.append("Average Dissolved Oxygen is below 5.0 mg/L; increase aerator runtime.")
+    if summary["avg_ammonia"] is not None and summary["avg_ammonia"] > 0.05:
+        recommendations.append("Average Ammonia exceeds 0.05 mg/L; reduce feeding and perform partial water exchange.")
+    if summary["avg_ph"] is not None and (summary["avg_ph"] < 6.5 or summary["avg_ph"] > 8.5):
+        recommendations.append("Average pH is outside 6.5 - 8.5 safe band; stabilize pond alkalinity.")
+    if summary["avg_turbidity"] is not None and summary["avg_turbidity"] > 50.0:
+        recommendations.append("High average turbidity (> 50 NTU) detected; check suspended solids.")
+    if not recommendations:
+        recommendations.append("All 5 water parameters are trending within safe ICAR / FAO aquaculture thresholds.")
+
+    return {
+        "pond_id": pond_id,
+        "period": period,
+        "series": series,
+        "summary": summary,
+        "thresholds": WATER_QUALITY_THRESHOLDS,
+        "do_forecast": do_forecast,
+        "recommendations": recommendations,
+    }
 
 
 def _compute_growth_forecast(pond: Dict[str, Any], horizon_days: int = 90) -> Dict[str, Any]:
@@ -131,9 +165,8 @@ def _compute_growth_forecast(pond: Dict[str, Any], horizon_days: int = 90) -> Di
     initial_weight = float(pond.get("initial_mean_weight_kg") or 0.05)
 
     recent_water = get_recent_water_readings(pond_id, limit=30)
-    recent_vision = list(reversed(get_recent_vision_analyses(pond_id, limit=30)))  # chronological
+    recent_vision = list(reversed(get_recent_vision_analyses(pond_id, limit=30)))
 
-    # 1. Environmental growth modifier from recent water quality (DO & Temperature)
     env_factor = 1.0
     if recent_water:
         dos = [float(r["dissolved_oxygen"]) for r in recent_water if r.get("dissolved_oxygen") is not None]
@@ -156,7 +189,6 @@ def _compute_growth_forecast(pond: Dict[str, Any], horizon_days: int = 90) -> Di
 
     base_daily_gain = SPECIES_BASE_GROWTH_KG_DAY.get(species, 0.0042) * env_factor
 
-    # 2. Extract historical weight snapshots from vision_analyses if available
     historical_points: List[Dict[str, Any]] = []
     for v in recent_vision:
         fc = int(v.get("fish_count") or 0)
@@ -170,7 +202,6 @@ def _compute_growth_forecast(pond: Dict[str, Any], horizon_days: int = 90) -> Di
                 "detected_sample_count": fc,
             })
 
-    # Determine current mean weight and calibrated growth slope
     model_basis = "biological_tgc_baseline"
     effective_daily_gain = base_daily_gain
 
@@ -183,7 +214,6 @@ def _compute_growth_forecast(pond: Dict[str, Any], horizon_days: int = 90) -> Di
             days_elapsed = max((d1 - d0).days, 1)
             empirical_gain = (last_pt["mean_weight_kg"] - first_pt["mean_weight_kg"]) / days_elapsed
             if empirical_gain > 0:
-                # Blend empirical slope with biological baseline for stability
                 effective_daily_gain = round(0.6 * empirical_gain + 0.4 * base_daily_gain, 5)
                 model_basis = "historical_calibrated"
         except Exception:
@@ -192,7 +222,6 @@ def _compute_growth_forecast(pond: Dict[str, Any], horizon_days: int = 90) -> Di
     elif len(historical_points) == 1:
         current_mean_weight = historical_points[0]["mean_weight_kg"]
     else:
-        # Estimate growth since stocked_at if available
         stocked_at = pond.get("stocked_at")
         days_stocked = 0
         if stocked_at:
@@ -204,12 +233,9 @@ def _compute_growth_forecast(pond: Dict[str, Any], horizon_days: int = 90) -> Di
 
     current_biomass = round(current_mean_weight * stocking_count, 2)
 
-    # 3. Project future weight & biomass curve (every 15 days up to horizon_days)
     forecast_points: List[Dict[str, Any]] = []
     today = datetime.utcnow().date()
-    step = 15
-    for d in range(0, horizon_days + 1, step):
-        # Mild logistic damping as fish approach market size (~1.2 kg)
+    for d in range(0, horizon_days + 1, 15):
         damped_gain = effective_daily_gain * max(0.35, 1.0 - (current_mean_weight + d * effective_daily_gain) / 2.0)
         proj_weight = round(current_mean_weight + d * damped_gain, 3)
         proj_biomass = round(proj_weight * stocking_count, 2)
@@ -247,11 +273,9 @@ def _compute_growth_forecast(pond: Dict[str, Any], horizon_days: int = 90) -> Di
 def predict_fish_growth(
     pond_id: str = Query("pond_1"),
     horizon_days: int = Query(90, ge=30, le=180),
-    _user: Dict[str, Any] = Depends(get_current_user),
+    current_user: Dict[str, Any] = Depends(get_current_user),
 ):
-    pond = get_pond(pond_id)
-    if not pond:
-        raise HTTPException(status_code=404, detail=f"Pond '{pond_id}' not found.")
+    pond = ensure_pond_access(pond_id, current_user)
     return _compute_growth_forecast(pond, horizon_days=horizon_days)
 
 
@@ -259,24 +283,39 @@ def predict_fish_growth(
 def export_pond_report(
     pond_id: str = Query("pond_1"),
     format: str = Query("pdf", pattern="^(csv|xlsx|pdf)$"),
-    _user: Dict[str, Any] = Depends(get_current_user),
+    current_user: Dict[str, Any] = Depends(get_current_user),
 ):
-    """Generates downloadable CSV, Excel (.xlsx), or PDF report for a pond."""
-    pond = get_pond(pond_id)
-    if not pond:
-        raise HTTPException(status_code=404, detail=f"Pond '{pond_id}' not found.")
-
+    """Generates downloadable PDF or CSV (or Excel) report with pond details, water readings, fish detection, risk status & recommendations."""
+    pond = ensure_pond_access(pond_id, current_user)
     water_rows = get_recent_water_readings(pond_id, limit=200)
     vision_rows = get_recent_vision_analyses(pond_id, limit=50)
     alert_rows = list_alerts(pond_id=pond_id, limit=50)
     growth = _compute_growth_forecast(pond, horizon_days=90)
     stamp = datetime.utcnow().strftime("%Y%m%d_%H%M")
 
+    latest_vision = vision_rows[0] if vision_rows else None
+    open_alerts = [a for a in alert_rows if a.get("status") == "open"]
+    risk_status = open_alerts[0].get("risk_level", "NORMAL") if open_alerts else "NORMAL"
+
     if format == "csv":
+        lines = [
+            "POND REPORT SUMMARY",
+            f"Pond ID,{pond['pond_id']},Pond Name,{pond['name']},Species,{pond['species']},Stocking Count,{pond.get('stocking_count')},Risk Status,{risk_status}",
+            f"Latest Fish Detection,{latest_vision.get('fish_count') if latest_vision else 0},{latest_vision.get('disease_class') if latest_vision else 'N/A'},Est Biomass (kg),{latest_vision.get('estimated_biomass_kg') if latest_vision else 0}",
+            "",
+            "WATER QUALITY READINGS",
+        ]
         df_water = pd.DataFrame(water_rows) if water_rows else pd.DataFrame(
             columns=["pond_id", "timestamp", "temperature", "ph", "dissolved_oxygen", "ammonia", "turbidity", "source"]
         )
-        csv_bytes = df_water.to_csv(index=False).encode("utf-8")
+        csv_body = df_water.to_csv(index=False)
+        lines.append(csv_body)
+        lines.append("ALERTS & RECOMMENDATIONS")
+        df_alerts = pd.DataFrame(alert_rows) if alert_rows else pd.DataFrame(
+            columns=["timestamp", "affected_parameter", "risk_level", "status", "remediation_summary"]
+        )
+        lines.append(df_alerts.to_csv(index=False))
+        csv_bytes = "\n".join(lines).encode("utf-8")
         return StreamingResponse(
             io.BytesIO(csv_bytes),
             media_type="text/csv",
@@ -291,20 +330,19 @@ def export_pond_report(
             "Species": pond["species"],
             "Location": pond.get("location"),
             "Stocking Count": pond.get("stocking_count"),
+            "Risk Status": risk_status,
             "Current Mean Weight (kg)": growth["current_mean_weight_kg"],
             "Current Biomass (kg)": growth["current_total_biomass_kg"],
-            "Est. Daily Growth (g/day)": growth["estimated_daily_growth_g"],
-            "Days to 500g Harvest": growth["days_to_target_500g"],
         }])
-        df_water = pd.DataFrame(water_rows) if water_rows else pd.DataFrame(columns=["pond_id", "timestamp", "dissolved_oxygen", "ammonia", "temperature", "ph", "turbidity", "source"])
+        df_water = pd.DataFrame(water_rows) if water_rows else pd.DataFrame(columns=["pond_id", "timestamp", "dissolved_oxygen", "ammonia", "temperature", "ph", "turbidity"])
         df_vision = pd.DataFrame(vision_rows) if vision_rows else pd.DataFrame(columns=["pond_id", "timestamp", "fish_count", "disease_class", "estimated_biomass_kg"])
-        df_alerts = pd.DataFrame(alert_rows) if alert_rows else pd.DataFrame(columns=["pond_id", "timestamp", "advisory_level", "composite_risk_score", "status", "remediation_summary"])
+        df_alerts = pd.DataFrame(alert_rows) if alert_rows else pd.DataFrame(columns=["timestamp", "affected_parameter", "risk_level", "status", "remediation_summary"])
 
         with pd.ExcelWriter(buf, engine="openpyxl") as writer:
             df_summary.to_excel(writer, sheet_name="Pond Summary", index=False)
-            df_water.to_excel(writer, sheet_name="Water Telemetry", index=False)
-            df_vision.to_excel(writer, sheet_name="Vision History", index=False)
-            df_alerts.to_excel(writer, sheet_name="Alerts", index=False)
+            df_water.to_excel(writer, sheet_name="Water Readings", index=False)
+            df_vision.to_excel(writer, sheet_name="Fish Detection", index=False)
+            df_alerts.to_excel(writer, sheet_name="Alerts & Advice", index=False)
 
         buf.seek(0)
         return StreamingResponse(
@@ -319,61 +357,60 @@ def export_pond_report(
     pdf.add_page()
 
     pdf.set_font("Helvetica", "B", 16)
-    pdf.cell(0, 10, _safe_ascii(f"AquaPro AI - Pond Health & Advisory Report ({pond['name']})"), new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 10, _safe_ascii(f"AquaPro AI - Pond Monitoring Report ({pond['name']})"), new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("Helvetica", "", 10)
-    pdf.cell(0, 6, _safe_ascii(f"Generated (UTC): {datetime.utcnow().strftime('%Y-%m-%d %H:%M')} | Pond ID: {pond_id} | Species: {pond['species']}"), new_x="LMARGIN", new_y="NEXT")
-    pdf.ln(4)
-
-    # Section 1: Growth & Stocking Summary
-    pdf.set_font("Helvetica", "B", 12)
-    pdf.cell(0, 8, "1. Stocking & Fish Growth Outlook", new_x="LMARGIN", new_y="NEXT")
-    pdf.set_font("Helvetica", "", 10)
-    pdf.cell(0, 6, _safe_ascii(f"Stocking Count: {growth['stocking_count']} fish | Current Mean Weight: {growth['current_mean_weight_kg']} kg | Est. Biomass: {growth['current_total_biomass_kg']} kg"), new_x="LMARGIN", new_y="NEXT")
-    pdf.cell(0, 6, _safe_ascii(f"Daily Growth Rate: {growth['estimated_daily_growth_g']} g/day | Env Factor: {growth['environment_growth_factor']} | Est. Days to 500g: {growth['days_to_target_500g']}"), new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 6, _safe_ascii(f"Generated (UTC): {datetime.utcnow().strftime('%Y-%m-%d %H:%M')} | Pond ID: {pond_id} | Species: {pond['species']} | Risk Status: {risk_status}"), new_x="LMARGIN", new_y="NEXT")
     pdf.ln(3)
 
-    # Section 2: Recent Water Quality Readings
+    # 1. Pond Details & Growth
     pdf.set_font("Helvetica", "B", 12)
-    pdf.cell(0, 8, "2. Recent Water Quality Telemetry (Latest 10)", new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 8, "1. Pond Details & Growth Outlook", new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font("Helvetica", "", 10)
+    pdf.cell(0, 6, _safe_ascii(f"Location: {pond.get('location')} | Stocking: {growth['stocking_count']} fish | Mean Weight: {growth['current_mean_weight_kg']} kg | Est. Biomass: {growth['current_total_biomass_kg']} kg"), new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 6, _safe_ascii(f"Daily Growth: {growth['estimated_daily_growth_g']} g/day | Days to 500g Market Size: {growth['days_to_target_500g']}"), new_x="LMARGIN", new_y="NEXT")
+    pdf.ln(3)
+
+    # 2. Water Readings
+    pdf.set_font("Helvetica", "B", 12)
+    pdf.cell(0, 8, "2. Recent Water Quality Readings (Latest 10)", new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("Helvetica", "", 9)
     if water_rows:
         for r in water_rows[-10:]:
             line = (
                 f"{str(r.get('timestamp', ''))[:16]} | DO: {r.get('dissolved_oxygen')} mg/L | "
                 f"NH3: {r.get('ammonia')} mg/L | Temp: {r.get('temperature')} C | "
-                f"pH: {r.get('ph')} | Turb: {r.get('turbidity')} NTU ({r.get('source')})"
+                f"pH: {r.get('ph')} | Turb: {r.get('turbidity')} NTU"
             )
             pdf.cell(0, 5, _safe_ascii(line), new_x="LMARGIN", new_y="NEXT")
     else:
-        pdf.cell(0, 6, "No water telemetry recorded for this pond yet.", new_x="LMARGIN", new_y="NEXT")
+        pdf.cell(0, 6, "No water readings recorded yet.", new_x="LMARGIN", new_y="NEXT")
     pdf.ln(3)
 
-    # Section 3: Recent Vision & Health Screening
+    # 3. Fish Detection Results
     pdf.set_font("Helvetica", "B", 12)
-    pdf.cell(0, 8, "3. Recent Fish Vision & Health Analyses (Latest 5)", new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 8, "3. Fish Detection & Health Screening Results", new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("Helvetica", "", 9)
     if vision_rows:
         for v in vision_rows[:5]:
             line = (
-                f"{str(v.get('timestamp', ''))[:16]} | Count: {v.get('fish_count')} | "
-                f"Health: {v.get('disease_class')} ({v.get('disease_confidence')}) | "
-                f"Est. Biomass: {v.get('estimated_biomass_kg')} kg"
+                f"{str(v.get('timestamp', ''))[:16]} | Fish Count: {v.get('fish_count')} | "
+                f"Health: {v.get('disease_class')} | Est. Biomass: {v.get('estimated_biomass_kg')} kg"
             )
             pdf.cell(0, 5, _safe_ascii(line), new_x="LMARGIN", new_y="NEXT")
     else:
-        pdf.cell(0, 6, "No vision analyses recorded for this pond yet.", new_x="LMARGIN", new_y="NEXT")
+        pdf.cell(0, 6, "No fish image analyses recorded yet.", new_x="LMARGIN", new_y="NEXT")
     pdf.ln(3)
 
-    # Section 4: Active & Recent Alerts
+    # 4. Alerts & Recommendations
     pdf.set_font("Helvetica", "B", 12)
-    pdf.cell(0, 8, "4. Alerts & Advisories (Latest 8)", new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 8, "4. Risk Status, Alerts & Recommendations", new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("Helvetica", "", 9)
     if alert_rows:
         for a in alert_rows[:8]:
-            line = f"[{str(a.get('status', '')).upper()}] {str(a.get('timestamp', ''))[:16]} | {a.get('advisory_level')} (Score {a.get('composite_risk_score')}) - {a.get('remediation_summary')}"
+            line = f"[{str(a.get('risk_level', a.get('advisory_level'))).upper()}] {a.get('affected_parameter', 'General')} - {a.get('remediation_summary')}"
             pdf.multi_cell(0, 5, _safe_ascii(line))
     else:
-        pdf.cell(0, 6, "No alerts recorded for this pond.", new_x="LMARGIN", new_y="NEXT")
+        pdf.cell(0, 6, "No abnormal alerts recorded. Maintain standard feeding and monitoring.", new_x="LMARGIN", new_y="NEXT")
 
     pdf_bytes = bytes(pdf.output())
     return StreamingResponse(
@@ -381,57 +418,3 @@ def export_pond_report(
         media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="{pond_id}_report_{stamp}.pdf"'},
     )
-
-
-@router.post("/api/analytics/seed-demo")
-def seed_demo_history(
-    pond_id: str = Query("pond_1"),
-    _user: Dict[str, Any] = Depends(require_roles("admin", "operator")),
-):
-    """Optional helper: populates 14 days of realistic water & vision history for immediate chart/growth demo."""
-    pond = get_pond(pond_id)
-    if not pond:
-        raise HTTPException(status_code=404, detail=f"Pond '{pond_id}' not found.")
-
-    now = datetime.utcnow()
-    base_weight = float(pond.get("initial_mean_weight_kg") or 0.12)
-    for days_ago in range(14, 0, -1):
-        ts = (now - timedelta(days=days_ago)).isoformat()
-        do_val = round(5.8 + 0.5 * math.sin(days_ago * 0.6), 2)
-        amm_val = round(0.025 + 0.01 * abs(math.cos(days_ago * 0.5)), 3)
-        temp_val = round(28.5 + 1.1 * math.sin(days_ago * 0.4), 1)
-        ph_val = round(7.4 + 0.2 * math.cos(days_ago * 0.3), 2)
-        turb_val = round(26.0 + 4.0 * math.sin(days_ago * 0.7), 1)
-        save_water_reading(
-            pond_id=pond_id,
-            temperature=temp_val,
-            ph=ph_val,
-            dissolved_oxygen=do_val,
-            ammonia=amm_val,
-            turbidity=turb_val,
-            timestamp=ts,
-            source="demo_history",
-        )
-        if days_ago % 3 == 0:
-            est_w = base_weight + (14 - days_ago) * 0.0045
-            save_vision_analysis(
-                pond_id=pond_id,
-                fish_count=10,
-                mean_confidence=0.91,
-                disease_class="Healthy Fish",
-                disease_confidence=0.92,
-                is_inconclusive=False,
-                estimated_biomass_kg=round(10 * est_w, 2),
-                timestamp=ts,
-            )
-
-    save_decision_alert(
-        pond_id=pond_id,
-        advisory_level="ATTENTION",
-        composite_risk_score=20,
-        active_alerts_count=1,
-        remediation_summary="Routine DO check advised during late-night respiration peak.",
-        alert_source="demo_history",
-        timestamp=(now - timedelta(days=2)).isoformat(),
-    )
-    return {"seeded": True, "pond_id": pond_id, "days": 14}
