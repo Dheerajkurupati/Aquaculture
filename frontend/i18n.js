@@ -71,6 +71,13 @@ window.AQUA_I18N = {
     health_inconclusive: "Inconclusive / Re-capture clear image",
     feed_halt_msg: "FEEDING HALTED: Unsafe water quality suppresses appetite and increases oxygen demand.",
     default_action: "Maintain scheduled aeration and routine water quality monitoring.",
+    ref_guide_title: "Quick Terminology & Parameter Reference Guide (ICAR / FAO Standards)",
+    ref_do_title: "Dissolved Oxygen (DO)",
+    ref_do_desc: "Safe is ≥ 5.0 mg/L. Values below 3.0 mg/L cause acute hypoxia and halt daily feeding to prevent oxygen collapse.",
+    ref_amm_title: "Ammonia (NH₃ / TAN)",
+    ref_amm_desc: "Toxic byproduct of excretion and uneaten feed. Values > 0.05 mg/L burn gills and stress fish.",
+    ref_ph_title: "pH, Temp & Turbidity",
+    ref_ph_desc: "Safe pH: 6.5–8.5 (high pH increases ammonia toxicity). Optimal Temp: 25–32 °C. Optimal Turbidity: 15–45 NTU.",
   },
   te: {
     brand_subtitle: "AI ఆధారిత స్మార్ట్ ఆక్వాకల్చర్ నిర్ణయ సహాయ వ్యవస్థ",
@@ -138,6 +145,13 @@ window.AQUA_I18N = {
     health_inconclusive: "స్పష్టమైన ఫోటో అవసరం (నిర్ధారించబడలేదు)",
     feed_halt_msg: "మేత నిలిపివేయబడింది: నీటి నాణ్యత తక్కువగా ఉన్నందున ఆక్సిజన్ కొరతను నివారించడానికి మేత ఆపాలి.",
     default_action: "నిర్ణీత ఏరేషన్ మరియు సాధారణ నీటి పరీక్షలను కొనసాగించండి.",
+    ref_guide_title: "ప్రామాణిక పదజాలం & పారామితుల సూచన గైడ్ (ICAR / FAO ప్రమాణాలు)",
+    ref_do_title: "కరిగిన ఆక్సిజన్ (DO)",
+    ref_do_desc: "సురక్షిత స్థాయి ≥ 5.0 mg/L. 3.0 mg/L కంటే తక్కువైతే ఆక్సిజన్ కొరత ఏర్పడి మేత నిలిపివేయబడుతుంది.",
+    ref_amm_title: "అమ్మోనియా (NH₃ / TAN)",
+    ref_amm_desc: "చేపల విసర్జన మరియు మిగిలిన మేత వల్ల ఏర్పడుతుంది. > 0.05 mg/L ఉంటే మొప్పలు దెబ్బతింటాయి.",
+    ref_ph_title: "pH, ఉష్ణోగ్రత & టర్బిడిటీ",
+    ref_ph_desc: "సురక్షిత pH: 6.5–8.5. సరైన ఉష్ణోగ్రత: 25–32 °C. సరైన టర్బిడిటీ: 15–45 NTU.",
   }
 };
 

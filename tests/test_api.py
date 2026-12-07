@@ -3,10 +3,22 @@ Automated end-to-end tests for 2-Role Auth/RBAC, Account-Scoped Multi-Pond,
 5-Parameter Historical Analytics, Growth Prediction, Automatic Alerts, and PDF/CSV Reports.
 """
 
+import os
+import tempfile
 import uuid
 from pathlib import Path
 
+# Isolate API tests to a temporary SQLite database so live data/aquaculture.db is never polluted
+_TEST_DB_DIR = tempfile.TemporaryDirectory()
+os.environ["DATABASE_PATH"] = str(Path(_TEST_DB_DIR.name) / "test_aquaculture.db")
+
 from starlette.testclient import TestClient
+
+import aquaculture.config as cfg
+import aquaculture.database.db as db_mod
+cfg.DATABASE_PATH = Path(os.environ["DATABASE_PATH"])
+db_mod.DATABASE_PATH = cfg.DATABASE_PATH
+db_mod.init_db()
 
 from aquaculture.config import DEFAULT_ADMIN_PASSWORD, DEFAULT_ADMIN_USERNAME
 from src.aquaculture.api.main import app
@@ -42,7 +54,8 @@ def test_health_check_and_frontend_assets():
     assert client.get("/health").status_code == 200
     r_home = client.get("/")
     assert r_home.status_code == 200
-    assert "AquaPro" in r_home.text
+    assert "Smart Aquaculture" in r_home.text
+    assert client.get("/styles.css").status_code == 200
     assert client.get("/i18n.js").status_code == 200
     assert client.get("/app.js").status_code == 200
     # IoT endpoints are commented out for now

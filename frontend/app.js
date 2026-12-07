@@ -1,5 +1,6 @@
 /**
- * AquaPro AI - Account-Scoped Multi-Pond, Analytics, Alerts & Bilingual Frontend Engine
+ * Smart Aquaculture DSS - Account-Scoped Multi-Pond, Analytics, Alerts & Bilingual Engine
+ * Built on main branch's calm aqua-blue design system (#04121f / #4cc9f0).
  */
 
 let activeFile = null;
@@ -7,6 +8,7 @@ let authToken = localStorage.getItem("aquapro_token") || null;
 let currentUser = null;
 let activePondId = localStorage.getItem("aquapro_pond") || "";
 let currentLang = localStorage.getItem("aquapro_lang") || "en";
+let soundEnabled = localStorage.getItem("aquapro_sound") !== "false";
 let currentPeriod = "daily";
 let waterChartInstance = null;
 let turbidityChartInstance = null;
@@ -16,7 +18,8 @@ let lastAnalysisInputs = null;
 
 document.addEventListener("DOMContentLoaded", () => {
   if (window.lucide) lucide.createIcons();
-  initLivingWaterCanvas();
+  initQuietPondCanvas();
+  setupSoundToggle();
   setupLanguageToggle();
   setupAuthHandlers();
   setupTabNavigation();
@@ -35,15 +38,67 @@ document.addEventListener("DOMContentLoaded", () => {
 // ----------------- AUTHENTICATED FETCH HELPER -----------------
 async function apiFetch(url, options = {}) {
   const headers = new Headers(options.headers || {});
-  if (authToken) {
-    headers.set("Authorization", `Bearer ${authToken}`);
-  }
+  if (authToken) headers.set("Authorization", `Bearer ${authToken}`);
   const resp = await fetch(url, { ...options, headers });
   if (resp.status === 401 && !url.includes("/api/auth/login") && !url.includes("/api/auth/register")) {
     handleLogout();
     throw new Error("Session expired. Please sign in again.");
   }
   return resp;
+}
+
+// ----------------- AUDIO & TOAST ALERT NOTIFICATIONS -----------------
+function setupSoundToggle() {
+  const btn = document.getElementById("soundToggleBtn");
+  const updateIcon = () => {
+    btn.innerHTML = `<i data-lucide="${soundEnabled ? "volume-2" : "volume-x"}" class="w-4 h-4"></i>`;
+    btn.style.opacity = soundEnabled ? "1" : "0.55";
+    if (window.lucide) lucide.createIcons();
+  };
+  btn.addEventListener("click", () => {
+    soundEnabled = !soundEnabled;
+    localStorage.setItem("aquapro_sound", String(soundEnabled));
+    updateIcon();
+  });
+  updateIcon();
+}
+
+function playAlertSound(level) {
+  if (!soundEnabled) return;
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const beep = (freq, startOffset, duration) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, ctx.currentTime + startOffset);
+      gain.gain.setValueAtTime(0.12, ctx.currentTime + startOffset);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + startOffset + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + startOffset);
+      osc.stop(ctx.currentTime + startOffset + duration);
+    };
+    if (level === "CRITICAL") {
+      beep(880, 0.0, 0.18);
+      beep(880, 0.24, 0.18);
+      beep(660, 0.48, 0.28);
+    } else {
+      beep(620, 0.0, 0.22);
+    }
+  } catch {
+    // Browser autoplay policy may block audio before user gesture
+  }
+}
+
+function showAlertToast(title, body) {
+  const toast = document.getElementById("alertToast");
+  document.getElementById("alertToastTitle").textContent = title;
+  document.getElementById("alertToastBody").textContent = body;
+  toast.classList.remove("hidden");
+  setTimeout(() => toast.classList.add("hidden"), 7000);
 }
 
 // ----------------- BILINGUAL SUPPORT (EN / తెలుగు) -----------------
@@ -72,9 +127,8 @@ function applyLanguage(lang) {
   const btn = document.getElementById("langToggleBtn");
   if (btn) btn.textContent = lang === "en" ? "EN / తెలుగు" : "తెలుగు / EN";
 
-  // Re-render dynamic results and alerts in the newly selected language
   if (lastAnalysisPayload && lastAnalysisInputs) {
-    renderResults(lastAnalysisPayload, lastAnalysisInputs);
+    renderResults(lastAnalysisPayload, lastAnalysisInputs, true);
   }
   if (authToken && !document.getElementById("tab-ponds").classList.contains("hidden")) {
     loadAlertsOnly();
@@ -89,26 +143,23 @@ function setupAuthHandlers() {
   const regForm = document.getElementById("registerForm");
   const errBox = document.getElementById("authErrorBox");
 
-  const showErr = (msg) => {
-    errBox.textContent = msg;
-    errBox.classList.remove("hidden");
-  };
+  const showErr = (msg) => { errBox.textContent = msg; errBox.classList.remove("hidden"); };
   const clearErr = () => errBox.classList.add("hidden");
 
   tabLogin.addEventListener("click", () => {
     clearErr();
     loginForm.classList.remove("hidden");
     regForm.classList.add("hidden");
-    tabLogin.className = "py-2 rounded-lg bg-aqua-400/15 text-aqua-400 border border-aqua-400/30 transition-all";
-    tabReg.className = "py-2 rounded-lg text-slate-400 hover:text-white transition-all";
+    tabLogin.className = "py-2 rounded-lg bg-[#4cc9f0]/15 text-[#4cc9f0] border border-[#4cc9f0]/30";
+    tabReg.className = "py-2 rounded-lg text-[#a8bfd3] hover:text-white";
   });
 
   tabReg.addEventListener("click", () => {
     clearErr();
     regForm.classList.remove("hidden");
     loginForm.classList.add("hidden");
-    tabReg.className = "py-2 rounded-lg bg-aqua-400/15 text-aqua-400 border border-aqua-400/30 transition-all";
-    tabLogin.className = "py-2 rounded-lg text-slate-400 hover:text-white transition-all";
+    tabReg.className = "py-2 rounded-lg bg-[#4cc9f0]/15 text-[#4cc9f0] border border-[#4cc9f0]/30";
+    tabLogin.className = "py-2 rounded-lg text-[#a8bfd3] hover:text-white";
   });
 
   loginForm.addEventListener("submit", async (e) => {
@@ -199,8 +250,7 @@ function applyRoleUI() {
   if (!currentUser) return;
   document.getElementById("userControls").classList.remove("hidden");
   document.getElementById("currentUserBadge").textContent = `${currentUser.username} (${currentUser.role})`;
-  const isAdmin = currentUser.role === "admin";
-  document.getElementById("navTabAdmin").classList.toggle("hidden", !isAdmin);
+  document.getElementById("navTabAdmin").classList.toggle("hidden", currentUser.role !== "admin");
 }
 
 // ----------------- TAB NAVIGATION -----------------
@@ -220,9 +270,7 @@ function setupTabNavigation() {
 
 function switchTab(target) {
   document.querySelectorAll(".nav-tab").forEach((tEl) => {
-    const isMatch = tEl.getAttribute("data-tab") === target;
-    tEl.classList.toggle("nav-tab-active", isMatch);
-    tEl.classList.toggle("text-slate-300", !isMatch);
+    tEl.classList.toggle("nav-tab-active", tEl.getAttribute("data-tab") === target);
   });
   document.querySelectorAll(".tab-panel").forEach((p) => p.classList.add("hidden"));
   const panel = document.getElementById(`tab-${target}`);
@@ -233,97 +281,46 @@ function switchTab(target) {
   if (target === "admin") loadAdminPanel();
 }
 
-// ----------------- LIVING UNDERWATER BACKGROUND CANVAS -----------------
-function initLivingWaterCanvas() {
-  const canvas = document.getElementById("ambientWaterCanvas");
+// ----------------- QUIET POND CANVAS (#pond FROM MAIN) -----------------
+function initQuietPondCanvas() {
+  const canvas = document.getElementById("pond");
   if (!canvas) return;
   const ctx = canvas.getContext("2d");
-  let width, height;
-  const mouse = { x: null, y: null };
-
-  const resize = () => {
-    width = canvas.width = window.innerWidth;
-    height = canvas.height = window.innerHeight;
-  };
+  let w, h;
+  const resize = () => { w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; };
   window.addEventListener("resize", resize);
-  window.addEventListener("mousemove", (e) => { mouse.x = e.clientX; mouse.y = e.clientY; });
   resize();
 
-  const particles = Array.from({ length: 28 }, () => ({
-    x: Math.random() * width,
-    y: Math.random() * height,
-    radius: Math.random() * 2.5 + 1.0,
-    vx: (Math.random() - 0.5) * 0.3,
-    vy: -(Math.random() * 0.4 + 0.2),
-    alpha: Math.random() * 0.35 + 0.1,
-    phase: Math.random() * Math.PI * 2,
+  const motes = Array.from({ length: 22 }, () => ({
+    x: Math.random() * w,
+    y: Math.random() * h,
+    r: Math.random() * 2 + 0.8,
+    vy: -(Math.random() * 0.25 + 0.1),
+    a: Math.random() * 0.22 + 0.06,
   }));
 
-  const ambientFishes = [
-    { x: -100, y: height * 0.25, speed: 0.6, size: 28 },
-    { x: width + 100, y: height * 0.7, speed: -0.45, size: 36 },
-  ];
+  function draw() {
+    ctx.clearRect(0, 0, w, h);
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, "#04121f");
+    g.addColorStop(1, "#061a2c");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
 
-  let frame = 0;
-  function render() {
-    frame++;
-    ctx.clearRect(0, 0, width, height);
-    const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
-    bgGrad.addColorStop(0, "#020713");
-    bgGrad.addColorStop(0.5, "#041126");
-    bgGrad.addColorStop(1, "#020815");
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, width, height);
-
-    ambientFishes.forEach((fish) => {
-      fish.x += fish.speed;
-      fish.y += Math.sin(frame * 0.02 + fish.size) * 0.3;
-      if (fish.speed > 0 && fish.x > width + 150) fish.x = -150;
-      if (fish.speed < 0 && fish.x < -150) fish.x = width + 150;
-      ctx.save();
-      ctx.translate(fish.x, fish.y);
-      if (fish.speed < 0) ctx.scale(-1, 1);
-      ctx.fillStyle = "rgba(0, 210, 255, 0.045)";
+    motes.forEach((m) => {
+      m.y += m.vy;
+      if (m.y < -8) { m.y = h + 8; m.x = Math.random() * w; }
       ctx.beginPath();
-      ctx.ellipse(0, 0, fish.size, fish.size * 0.35, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(-fish.size * 0.8, 0);
-      ctx.lineTo(-fish.size * 1.3, -fish.size * 0.3);
-      ctx.lineTo(-fish.size * 1.3, fish.size * 0.3);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-    });
-
-    particles.forEach((p) => {
-      p.y += p.vy;
-      p.x += p.vx + Math.sin(frame * 0.02 + p.phase) * 0.25;
-      if (mouse.x !== null) {
-        const dx = p.x - mouse.x;
-        const dy = p.y - mouse.y;
-        const dist = Math.sqrt(dx * dx + dy * dy);
-        if (dist > 0 && dist < 100) {
-          const force = (100 - dist) / 100;
-          p.x += (dx / dist) * force * 1.2;
-          p.y += (dy / dist) * force * 1.2;
-        }
-      }
-      if (p.y < -10) {
-        p.y = height + 10;
-        p.x = Math.random() * width;
-      }
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(0, 242, 254, ${p.alpha})`;
+      ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(76, 201, 240, ${m.a})`;
       ctx.fill();
     });
-    requestAnimationFrame(render);
+    requestAnimationFrame(draw);
   }
-  render();
+  draw();
 }
 
-// ----------------- IMAGE UPLOAD HANDLING -----------------
+// ----------------- IMAGE UPLOAD HANDLING (EDGE-TO-EDGE) -----------------
 function setupFileUpload() {
   const dropzone = document.getElementById("dropzone");
   const fileInput = document.getElementById("fileInput");
@@ -340,14 +337,11 @@ function setupFileUpload() {
   fileInput.addEventListener("change", (e) => {
     if (e.target.files?.[0]) handleUserFile(e.target.files[0]);
   });
-  dropzone.addEventListener("dragover", (e) => {
-    e.preventDefault();
-    dropzone.classList.add("border-aqua-400", "bg-marine-900/90");
-  });
-  dropzone.addEventListener("dragleave", () => dropzone.classList.remove("border-aqua-400", "bg-marine-900/90"));
+  dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("drag"); });
+  dropzone.addEventListener("dragleave", () => dropzone.classList.remove("drag"));
   dropzone.addEventListener("drop", (e) => {
     e.preventDefault();
-    dropzone.classList.remove("border-aqua-400", "bg-marine-900/90");
+    dropzone.classList.remove("drag");
     if (e.dataTransfer.files?.[0]) handleUserFile(e.dataTransfer.files[0]);
   });
 
@@ -363,7 +357,7 @@ function setupFileUpload() {
   function handleUserFile(file) {
     activeFile = file;
     validationWarning.classList.add("hidden");
-    previewFilename.textContent = `Pond Feed: ${file.name}`;
+    previewFilename.textContent = file.name;
     const reader = new FileReader();
     reader.onload = (event) => {
       previewImage.src = event.target.result;
@@ -376,36 +370,21 @@ function setupFileUpload() {
 
 // ----------------- INTERACTIVE WATER QUALITY ADJUST BARS -----------------
 function setupAdjustBars() {
+  const okCls = "bg-[#45d0c0]/15 text-[#45d0c0] border border-[#45d0c0]/30";
+  const warnCls = "bg-[#f2b45a]/15 text-[#f2b45a] border border-[#f2b45a]/35";
+  const critCls = "bg-[#ff6b78]/20 text-[#ff6b78] border border-[#ff6b78]/40";
+
   const configs = [
-    {
-      id: "DO", slider: "sliderDO", valDisplay: "valDO", badge: "badgeDO", unit: "mg/L",
-      eval: (v) => v < 3.0 ? { text: "CRITICAL HYPOXIA", cls: "bg-rose-500/25 text-rose-300 border border-rose-500/40 glow-rose" }
-        : v < 5.0 ? { text: "SUBOPTIMAL", cls: "bg-amber-500/20 text-amber-300 border border-amber-500/40" }
-        : { text: "OPTIMAL", cls: "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30" }
-    },
-    {
-      id: "Amm", slider: "sliderAmm", valDisplay: "valAmm", badge: "badgeAmm", unit: "mg/L",
-      eval: (v) => v > 0.05 ? { text: "TOXIC HIGH", cls: "bg-rose-500/25 text-rose-300 border border-rose-500/40 glow-rose" }
-        : v > 0.03 ? { text: "ATTENTION", cls: "bg-amber-500/20 text-amber-300 border border-amber-500/40" }
-        : { text: "SAFE", cls: "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30" }
-    },
-    {
-      id: "Temp", slider: "sliderTemp", valDisplay: "valTemp", badge: "badgeTemp", unit: "°C",
-      eval: (v) => (v < 25.0 || v > 32.0) ? { text: v < 25 ? "COLD STRESS" : "HEAT STRESS", cls: "bg-amber-500/20 text-amber-300 border border-amber-500/40" }
-        : { text: "OPTIMAL", cls: "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30" }
-    },
-    {
-      id: "PH", slider: "sliderPH", valDisplay: "valPH", badge: "badgePH", unit: "pH",
-      eval: (v) => v < 6.5 ? { text: "ACID STRESS", cls: "bg-rose-500/25 text-rose-300 border border-rose-500/40" }
-        : v > 8.5 ? { text: "ALKALINE / NH₃ GAS", cls: "bg-rose-500/25 text-rose-300 border border-rose-500/40 glow-rose" }
-        : { text: "OPTIMAL", cls: "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30" }
-    },
-    {
-      id: "Turb", slider: "sliderTurb", valDisplay: "valTurb", badge: "badgeTurb", unit: "NTU",
-      eval: (v) => v > 45.0 ? { text: "MURKY (> 45)", cls: "bg-amber-500/20 text-amber-300 border border-amber-500/40" }
-        : v < 15.0 ? { text: "VERY CLEAR", cls: "bg-sky-500/20 text-sky-300 border border-sky-500/30" }
-        : { text: "OPTIMAL", cls: "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30" }
-    },
+    { id: "DO", slider: "sliderDO", valDisplay: "valDO", badge: "badgeDO", unit: "mg/L",
+      eval: (v) => v < 3.0 ? { text: "CRITICAL", cls: critCls } : v < 5.0 ? { text: "LOW", cls: warnCls } : { text: "OPTIMAL", cls: okCls } },
+    { id: "Amm", slider: "sliderAmm", valDisplay: "valAmm", badge: "badgeAmm", unit: "mg/L",
+      eval: (v) => v > 0.05 ? { text: "TOXIC HIGH", cls: critCls } : v > 0.03 ? { text: "ATTENTION", cls: warnCls } : { text: "SAFE", cls: okCls } },
+    { id: "Temp", slider: "sliderTemp", valDisplay: "valTemp", badge: "badgeTemp", unit: "°C",
+      eval: (v) => (v < 25.0 || v > 32.0) ? { text: v < 25 ? "COLD" : "WARM", cls: warnCls } : { text: "OPTIMAL", cls: okCls } },
+    { id: "PH", slider: "sliderPH", valDisplay: "valPH", badge: "badgePH", unit: "pH",
+      eval: (v) => (v < 6.5 || v > 8.5) ? { text: v < 6.5 ? "ACIDIC" : "ALKALINE", cls: critCls } : { text: "OPTIMAL", cls: okCls } },
+    { id: "Turb", slider: "sliderTurb", valDisplay: "valTurb", badge: "badgeTurb", unit: "NTU",
+      eval: (v) => v > 45.0 ? { text: "MURKY", cls: warnCls } : { text: "OPTIMAL", cls: okCls } },
   ];
 
   configs.forEach((cfg) => {
@@ -417,7 +396,7 @@ function setupAdjustBars() {
       valDisplay.textContent = `${cfg.id === "Amm" ? num.toFixed(2) : num.toFixed(1)} ${cfg.unit}`;
       const res = cfg.eval(num);
       badge.textContent = res.text;
-      badge.className = `text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full transition-all ${res.cls}`;
+      badge.className = `text-[10px] font-mono px-2 py-0.5 rounded-full ${res.cls}`;
     };
     slider.addEventListener("input", (e) => update(e.target.value));
     update(slider.value);
@@ -440,7 +419,6 @@ function setupAnalyzeAction() {
   const btnSpinner = document.getElementById("btnSpinner");
   const validationWarning = document.getElementById("validationWarning");
   const scanlineLaser = document.getElementById("scanlineLaser");
-  const visionLoadingOverlay = document.getElementById("visionLoadingOverlay");
 
   btn.addEventListener("click", async () => {
     if (!activeFile) {
@@ -456,10 +434,8 @@ function setupAnalyzeAction() {
 
     btn.disabled = true;
     btnSpinner.classList.remove("hidden");
-    btnText.textContent = currentLang === "te" ? "విశ్లేషణ జరుగుతోంది..." : "SYNTHESIZING NEURAL VISION & TELEMETRY...";
+    btnText.textContent = currentLang === "te" ? "విశ్లేషణ జరుగుతోంది..." : "Analyzing pond image & telemetry...";
     scanlineLaser.classList.remove("hidden");
-    visionLoadingOverlay.classList.remove("hidden");
-    visionLoadingOverlay.classList.add("flex");
 
     const inputs = {
       doVal: parseFloat(document.getElementById("sliderDO").value) || 5.5,
@@ -486,22 +462,20 @@ function setupAnalyzeAction() {
       if (!response.ok) throw new Error(result.detail || `HTTP ${response.status}`);
       lastAnalysisPayload = result;
       lastAnalysisInputs = inputs;
-      renderResults(result, inputs);
+      renderResults(result, inputs, false);
       refreshOpenAlertsBadge();
     } catch (err) {
-      alert(`AI Execution Error: ${err.message}`);
+      alert(`Analysis error: ${err.message}`);
     } finally {
       btn.disabled = false;
       btnSpinner.classList.add("hidden");
       applyLanguage(currentLang);
       scanlineLaser.classList.add("hidden");
-      visionLoadingOverlay.classList.add("hidden");
-      visionLoadingOverlay.classList.remove("flex");
     }
   });
 }
 
-function renderResults(data, inputs) {
+function renderResults(data, inputs, silent) {
   const { vision, water_quality, decision, feed, performance } = data;
   const resultsSection = document.getElementById("resultsSection");
   resultsSection.classList.remove("hidden");
@@ -520,68 +494,66 @@ function renderResults(data, inputs) {
   statusRiskBadge.textContent = `RISK SCORE: ${score}/100`;
 
   if (score >= 50 || decision.advisory_level.includes("CRITICAL")) {
-    statusBanner.className = "rounded-2xl p-5 sm:p-6 border transition-all flex flex-col md:flex-row md:items-center justify-between gap-4 bg-rose-950/60 border-rose-500/60 glow-rose";
-    statusIconWrap.className = "p-3.5 rounded-2xl bg-rose-500/25 text-rose-400 border border-rose-500/40";
-    statusIconWrap.innerHTML = `<i data-lucide="alert-octagon" class="w-8 h-8"></i>`;
+    statusBanner.style.borderColor = "rgba(255, 107, 120, 0.55)";
+    statusIconWrap.className = "p-2.5 rounded-xl bg-[#ff6b78]/15 text-[#ff6b78]";
+    statusIconWrap.innerHTML = `<i data-lucide="alert-octagon" class="w-6 h-6"></i>`;
     statusBannerTitle.textContent = t("risk_critical");
-    statusBannerTitle.className = "text-lg sm:text-xl font-extrabold text-rose-200 tracking-wide";
-    statusBannerSubtitle.textContent = td(decision.explanations?.[0] || "Lethal water condition detected. Immediate aeration & feeding halt required.");
-    aeratorActuatorBadge.textContent = "ACTIVATED (100% DUTY)";
-    aeratorActuatorBadge.className = "font-bold text-rose-400 text-sm mt-0.5 animate-pulse";
-    feederActuatorBadge.textContent = "SAFETY HALTED";
-    feederActuatorBadge.className = "font-bold text-rose-400 text-sm mt-0.5";
-  } else if (score >= 25 || decision.advisory_level.includes("HIGH")) {
-    statusBanner.className = "rounded-2xl p-5 sm:p-6 border transition-all flex flex-col md:flex-row md:items-center justify-between gap-4 bg-amber-950/50 border-amber-500/60";
-    statusIconWrap.className = "p-3.5 rounded-2xl bg-amber-500/20 text-amber-400 border border-amber-500/40";
-    statusIconWrap.innerHTML = `<i data-lucide="alert-triangle" class="w-8 h-8"></i>`;
-    statusBannerTitle.textContent = t("risk_high");
-    statusBannerTitle.className = "text-lg sm:text-xl font-extrabold text-amber-200 tracking-wide";
-    statusBannerSubtitle.textContent = currentLang === "te" ? "నీటి పారామితులలో హెచ్చుతగ్గులు గుర్తించబడ్డాయి." : "Sub-optimal parameters detected. Supplemental aeration active.";
-    aeratorActuatorBadge.textContent = "SUPPLEMENTAL ACTIVE";
-    aeratorActuatorBadge.className = "font-bold text-amber-400 text-sm mt-0.5";
-    feederActuatorBadge.textContent = "RATION REDUCED";
-    feederActuatorBadge.className = "font-bold text-amber-400 text-sm mt-0.5";
-  } else if (score > 0 || decision.advisory_level.includes("ATTENTION")) {
-    statusBanner.className = "rounded-2xl p-5 sm:p-6 border transition-all flex flex-col md:flex-row md:items-center justify-between gap-4 bg-amber-950/40 border-amber-500/40";
-    statusIconWrap.className = "p-3.5 rounded-2xl bg-amber-500/20 text-amber-400 border border-amber-500/30";
-    statusIconWrap.innerHTML = `<i data-lucide="alert-circle" class="w-8 h-8"></i>`;
-    statusBannerTitle.textContent = t("risk_attention");
-    statusBannerTitle.className = "text-lg sm:text-xl font-extrabold text-amber-100 tracking-wide";
-    statusBannerSubtitle.textContent = currentLang === "te" ? "కొన్ని పారామితులు గమనించవలసిన స్థాయిలో ఉన్నాయి." : "Minor parameter deviation observed. Monitor pond closely.";
-    aeratorActuatorBadge.textContent = "STANDBY (ECO)";
-    feederActuatorBadge.textContent = "SCHEDULED";
+    statusRiskBadge.className = "font-mono text-xs px-2.5 py-0.5 rounded-full bg-[#ff6b78]/20 text-[#ff6b78]";
+    statusBannerSubtitle.textContent = td(decision.explanations?.[0] || "Critical water condition detected. Immediate aeration & feeding halt required.");
+    aeratorActuatorBadge.textContent = "ACTIVATED";
+    aeratorActuatorBadge.className = "font-bold text-[#ff6b78]";
+    feederActuatorBadge.textContent = "HALTED";
+    feederActuatorBadge.className = "font-bold text-[#ff6b78]";
+    if (!silent) {
+      playAlertSound("CRITICAL");
+      showAlertToast(t("risk_critical"), statusBannerSubtitle.textContent);
+    }
+  } else if (score >= 25 || decision.advisory_level.includes("HIGH") || score > 0) {
+    statusBanner.style.borderColor = "rgba(242, 180, 90, 0.5)";
+    statusIconWrap.className = "p-2.5 rounded-xl bg-[#f2b45a]/15 text-[#f2b45a]";
+    statusIconWrap.innerHTML = `<i data-lucide="alert-triangle" class="w-6 h-6"></i>`;
+    statusBannerTitle.textContent = score >= 25 ? t("risk_high") : t("risk_attention");
+    statusRiskBadge.className = "font-mono text-xs px-2.5 py-0.5 rounded-full bg-[#f2b45a]/20 text-[#f2b45a]";
+    statusBannerSubtitle.textContent = currentLang === "te" ? "నీటి పారామితులలో హెచ్చుతగ్గులు గుర్తించబడ్డాయి." : "Sub-optimal parameter deviation detected. Monitor pond and check aeration.";
+    aeratorActuatorBadge.textContent = "SUPPLEMENTAL";
+    aeratorActuatorBadge.className = "font-bold text-[#f2b45a]";
+    feederActuatorBadge.textContent = "ADJUSTED";
+    feederActuatorBadge.className = "font-bold text-[#f2b45a]";
+    if (!silent) {
+      playAlertSound("WARNING");
+      showAlertToast(statusBannerTitle.textContent, statusBannerSubtitle.textContent);
+    }
   } else {
-    statusBanner.className = "rounded-2xl p-5 sm:p-6 border transition-all flex flex-col md:flex-row md:items-center justify-between gap-4 bg-emerald-950/40 border-emerald-500/50 glow-emerald";
-    statusIconWrap.className = "p-3.5 rounded-2xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30";
-    statusIconWrap.innerHTML = `<i data-lucide="shield-check" class="w-8 h-8"></i>`;
+    statusBanner.style.borderColor = "rgba(69, 208, 192, 0.45)";
+    statusIconWrap.className = "p-2.5 rounded-xl bg-[#45d0c0]/15 text-[#45d0c0]";
+    statusIconWrap.innerHTML = `<i data-lucide="shield-check" class="w-6 h-6"></i>`;
     statusBannerTitle.textContent = t("risk_normal");
-    statusBannerTitle.className = "text-lg sm:text-xl font-extrabold text-white tracking-wide";
+    statusRiskBadge.className = "font-mono text-xs px-2.5 py-0.5 rounded-full bg-[#45d0c0]/15 text-[#45d0c0]";
     statusBannerSubtitle.textContent = currentLang === "te" ? "అన్ని 5 నీటి పారామితులు ICAR / FAO ప్రమాణాల ప్రకారం సురక్షితంగా ఉన్నాయి." : "All 5 critical aquaculture parameters comply with ICAR / FAO guidelines.";
-    aeratorActuatorBadge.textContent = "STANDBY (ECO)";
-    aeratorActuatorBadge.className = "font-bold text-slate-300 text-sm mt-0.5";
+    aeratorActuatorBadge.textContent = "STANDBY";
+    aeratorActuatorBadge.className = "font-bold text-[#a8bfd3]";
     feederActuatorBadge.textContent = "SCHEDULED";
-    feederActuatorBadge.className = "font-bold text-aqua-400 text-sm mt-0.5";
+    feederActuatorBadge.className = "font-bold text-[#4cc9f0]";
   }
 
   document.getElementById("annotatedImage").src = vision.annotated_image_base64 || document.getElementById("previewImage").src;
   document.getElementById("annotatedCaption").textContent = `AI Vision: ${vision.fish_count} fish identified (${(vision.latency_ms || 8.3).toFixed(1)} ms)`;
   document.getElementById("resFishCount").textContent = `${vision.fish_count}`;
-  document.getElementById("resFishConf").textContent = `Mean Conf: ${vision.mean_confidence}%`;
   document.getElementById("resBiomass").textContent = `${vision.estimated_biomass_kg.toFixed(2)} kg`;
 
   const diseaseClass = document.getElementById("resDiseaseClass");
   const diseaseNote = document.getElementById("resDiseaseNote");
   document.getElementById("resDiseaseConf").textContent = `${vision.disease_confidence}%`;
   if (vision.disease_inconclusive) {
-    diseaseClass.className = "text-xs font-bold text-amber-300";
+    diseaseClass.className = "font-semibold text-[#f2b45a]";
     diseaseClass.textContent = t("health_inconclusive");
     diseaseNote.textContent = "";
   } else if (vision.disease_class !== "Healthy Fish") {
-    diseaseClass.className = "text-xs font-bold text-rose-400";
+    diseaseClass.className = "font-semibold text-[#ff6b78]";
     diseaseClass.textContent = `⚠️ ${td(vision.disease_class)}`;
-    diseaseNote.textContent = currentLang === "te" ? "చేపల శరీరంపై అసాధారణ లక్షణాలు కనిపించాయి. నిపుణుల సలహా తీసుకోండి." : "Visual abnormality detected. Recommend sample isolation and water treatment.";
+    diseaseNote.textContent = currentLang === "te" ? "చేపల శరీరంపై అసాధారణ లక్షణాలు కనిపించాయి." : "Visual abnormality detected. Recommend sample isolation and water treatment.";
   } else {
-    diseaseClass.className = "text-xs font-bold text-emerald-400";
+    diseaseClass.className = "font-semibold text-[#45d0c0]";
     diseaseClass.textContent = `✅ ${t("health_healthy")}`;
     diseaseNote.textContent = currentLang === "te" ? "రెక్కలు మరియు మొప్పలు ఆరోగ్యంగా ఉన్నాయి." : "Intact fins, clear operculum, and uniform pigmentation.";
   }
@@ -597,12 +569,12 @@ function renderResults(data, inputs) {
   if (water_quality.alerts?.length) {
     water_quality.alerts.forEach((a) => {
       const div = document.createElement("div");
-      div.className = `p-2 rounded-xl border text-xs ${a.severity === "CRITICAL" ? "bg-rose-500/15 border-rose-500/30 text-rose-200" : "bg-amber-500/15 border-amber-500/30 text-amber-200"}`;
+      div.className = `p-2 rounded-lg border text-xs ${a.severity === "CRITICAL" ? "bg-[#ff6b78]/15 border-[#ff6b78]/35 text-[#ff6b78]" : "bg-[#f2b45a]/15 border-[#f2b45a]/35 text-[#f2b45a]"}`;
       div.innerHTML = `<strong>${td(a.parameter)}:</strong> ${td(a.explanation)}`;
       alertsContainer.appendChild(div);
     });
   } else {
-    alertsContainer.innerHTML = `<div class="p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300">${currentLang === "te" ? "అన్ని 5 పారామితులు సురక్షిత పరిధిలో ఉన్నాయి." : "All 5 parameters within ICAR / FAO safe limits."}</div>`;
+    alertsContainer.innerHTML = `<div class="p-2 rounded-lg bg-[#45d0c0]/10 border border-[#45d0c0]/30 text-[#45d0c0]">${currentLang === "te" ? "అన్ని 5 పారామితులు సురక్షిత పరిధిలో ఉన్నాయి." : "All 5 parameters within ICAR / FAO safe limits."}</div>`;
   }
 
   const hazardsArea = document.getElementById("hazardsArea");
@@ -612,7 +584,7 @@ function renderResults(data, inputs) {
     hazardsArea.classList.remove("hidden");
     decision.identified_risk_factors.forEach((rf) => {
       const d = document.createElement("div");
-      d.className = "p-1.5 rounded bg-rose-500/15 border border-rose-500/30 text-rose-300";
+      d.className = "p-1.5 rounded bg-[#ff6b78]/15 border border-[#ff6b78]/35 text-[#ff6b78]";
       d.textContent = `⚠️ ${td(rf)}`;
       hazardsList.appendChild(d);
     });
@@ -625,8 +597,8 @@ function renderResults(data, inputs) {
   const actions = decision.prioritized_actions?.length ? decision.prioritized_actions : [t("default_action")];
   actions.forEach((act) => {
     const li = document.createElement("li");
-    li.className = "p-2 rounded-xl bg-marine-950/70 border border-slate-800 text-slate-300";
-    li.textContent = `🔧 ${td(act)}`;
+    li.className = "aqua-subcard p-2 text-[#e7f2fb]";
+    li.textContent = `• ${td(act)}`;
     remediationList.appendChild(li);
   });
 
@@ -643,7 +615,7 @@ function renderResults(data, inputs) {
   }
 
   if (window.lucide) lucide.createIcons();
-  resultsSection.scrollIntoView({ behavior: "smooth", block: "start" });
+  if (!silent) resultsSection.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 // ----------------- TAB 2: 5-PARAMETER ANALYTICS, GROWTH & REPORTS -----------------
@@ -654,8 +626,8 @@ function setupAnalyticsHandlers() {
       document.querySelectorAll(".period-btn").forEach((b) => {
         const active = b.getAttribute("data-period") === currentPeriod;
         b.className = active
-          ? "period-btn px-3 py-1 rounded-lg bg-aqua-400/20 text-aqua-300 font-bold"
-          : "period-btn px-3 py-1 rounded-lg text-slate-400 hover:text-white font-semibold";
+          ? "period-btn px-3 py-1 rounded bg-[#4cc9f0]/20 text-[#4cc9f0] font-semibold"
+          : "period-btn px-3 py-1 rounded text-[#a8bfd3] hover:text-white font-semibold";
       });
       loadAnalyticsAndGrowth();
     });
@@ -678,12 +650,18 @@ async function loadAnalyticsAndGrowth() {
 
 function renderWaterCharts(data) {
   const s = data.summary || {};
-  document.getElementById("analyticsCountBadge").textContent = `${s.total_readings || 0} readings`;
+  const total = s.total_readings || 0;
+  document.getElementById("analyticsCountBadge").textContent = `${total} readings`;
   document.getElementById("sumAvgDO").textContent = s.avg_do !== null ? `${s.avg_do} mg/L` : "--";
   document.getElementById("sumAvgTemp").textContent = s.avg_temperature !== null ? `${s.avg_temperature} °C` : "--";
   document.getElementById("sumAvgAmm").textContent = s.avg_ammonia !== null ? `${s.avg_ammonia} mg/L` : "--";
   document.getElementById("sumAvgPH").textContent = s.avg_ph !== null ? `${s.avg_ph}` : "--";
   document.getElementById("sumAvgTurb").textContent = s.avg_turbidity !== null ? `${s.avg_turbidity} NTU` : "--";
+
+  const emptyEl = document.getElementById("analyticsEmptyState");
+  const chartsWrap = document.getElementById("analyticsChartsWrap");
+  emptyEl.classList.toggle("hidden", total > 0);
+  chartsWrap.classList.toggle("hidden", total === 0);
 
   const fcEl = document.getElementById("doForecastText");
   if (data.do_forecast?.predicted_do_mg_l !== undefined) {
@@ -700,9 +678,9 @@ function renderWaterCharts(data) {
     recList.appendChild(li);
   });
 
-  const labels = data.series.map((p) => p.bucket);
+  if (total === 0) return;
 
-  // Chart 1: Temperature, pH, Dissolved Oxygen, Ammonia
+  const labels = data.series.map((p) => p.bucket);
   const ctx = document.getElementById("waterHistoryChart").getContext("2d");
   if (waterChartInstance) waterChartInstance.destroy();
   waterChartInstance = new Chart(ctx, {
@@ -710,24 +688,23 @@ function renderWaterCharts(data) {
     data: {
       labels,
       datasets: [
-        { label: "Dissolved Oxygen (mg/L)", data: data.series.map((p) => p.avg_do), borderColor: "#00F2FE", backgroundColor: "rgba(0,242,254,0.1)", tension: 0.35 },
-        { label: "Temperature (°C)", data: data.series.map((p) => p.avg_temperature), borderColor: "#F59E0B", tension: 0.35 },
-        { label: "pH", data: data.series.map((p) => p.avg_ph), borderColor: "#34D399", tension: 0.35 },
-        { label: "Ammonia x10 (mg/L)", data: data.series.map((p) => (p.avg_ammonia != null ? +(p.avg_ammonia * 10).toFixed(2) : null)), borderColor: "#FB7185", tension: 0.35 },
+        { label: "Dissolved Oxygen (mg/L)", data: data.series.map((p) => p.avg_do), borderColor: "#4cc9f0", backgroundColor: "rgba(76,201,240,0.1)", tension: 0.3 },
+        { label: "Temperature (°C)", data: data.series.map((p) => p.avg_temperature), borderColor: "#f2b45a", tension: 0.3 },
+        { label: "pH", data: data.series.map((p) => p.avg_ph), borderColor: "#45d0c0", tension: 0.3 },
+        { label: "Ammonia x10 (mg/L)", data: data.series.map((p) => (p.avg_ammonia != null ? +(p.avg_ammonia * 10).toFixed(2) : null)), borderColor: "#ff6b78", tension: 0.3 },
       ],
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      plugins: { legend: { labels: { color: "#CBD5E1" } } },
+      plugins: { legend: { labels: { color: "#a8bfd3" } } },
       scales: {
-        x: { ticks: { color: "#94A3B8" }, grid: { color: "rgba(255,255,255,0.05)" } },
-        y: { ticks: { color: "#94A3B8" }, grid: { color: "rgba(255,255,255,0.05)" } },
+        x: { ticks: { color: "#7590a9" }, grid: { color: "rgba(150,205,240,0.08)" } },
+        y: { ticks: { color: "#7590a9" }, grid: { color: "rgba(150,205,240,0.08)" } },
       },
     },
   });
 
-  // Chart 2: Turbidity (NTU)
   const tCtx = document.getElementById("turbidityHistoryChart").getContext("2d");
   if (turbidityChartInstance) turbidityChartInstance.destroy();
   turbidityChartInstance = new Chart(tCtx, {
@@ -735,16 +712,16 @@ function renderWaterCharts(data) {
     data: {
       labels,
       datasets: [
-        { label: "Turbidity (NTU)", data: data.series.map((p) => p.avg_turbidity), backgroundColor: "rgba(168, 85, 247, 0.55)", borderColor: "#A855F7", borderWidth: 1 },
+        { label: "Turbidity (NTU)", data: data.series.map((p) => p.avg_turbidity), backgroundColor: "rgba(76, 201, 240, 0.35)", borderColor: "#4cc9f0", borderWidth: 1 },
       ],
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      plugins: { legend: { labels: { color: "#CBD5E1" } } },
+      plugins: { legend: { labels: { color: "#a8bfd3" } } },
       scales: {
-        x: { ticks: { color: "#94A3B8" }, grid: { color: "rgba(255,255,255,0.05)" } },
-        y: { ticks: { color: "#94A3B8" }, grid: { color: "rgba(255,255,255,0.05)" } },
+        x: { ticks: { color: "#7590a9" }, grid: { color: "rgba(150,205,240,0.08)" } },
+        y: { ticks: { color: "#7590a9" }, grid: { color: "rgba(150,205,240,0.08)" } },
       },
     },
   });
@@ -752,7 +729,7 @@ function renderWaterCharts(data) {
 
 function renderGrowthChart(g) {
   document.getElementById("growthBasisBadge").textContent =
-    g.model_basis === "historical_calibrated" ? "Model: Historical + Biological Calibrated" : "Model: Biological TGC Baseline";
+    g.model_basis === "historical_calibrated" ? "Model: Historical + Biological" : "Model: Biological Baseline";
   document.getElementById("grCurrentWeight").textContent = `${g.current_mean_weight_kg} kg`;
   document.getElementById("grCurrentBiomass").textContent = `${g.current_total_biomass_kg} kg`;
   document.getElementById("grDailyGain").textContent = `${g.estimated_daily_growth_g} g/day`;
@@ -769,18 +746,18 @@ function renderGrowthChart(g) {
         {
           label: "Projected Total Biomass (kg)",
           data: g.forecast_points.map((p) => p.predicted_biomass_kg),
-          borderColor: "#00F2FE",
-          backgroundColor: "rgba(0,242,254,0.12)",
+          borderColor: "#4cc9f0",
+          backgroundColor: "rgba(76,201,240,0.12)",
           fill: true,
-          tension: 0.35,
+          tension: 0.3,
           yAxisID: "y",
         },
         {
           label: "Projected Mean Weight (kg)",
           data: g.forecast_points.map((p) => p.predicted_mean_weight_kg),
-          borderColor: "#34D399",
+          borderColor: "#45d0c0",
           borderDash: [5, 5],
-          tension: 0.35,
+          tension: 0.3,
           yAxisID: "y1",
         },
       ],
@@ -788,11 +765,11 @@ function renderGrowthChart(g) {
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      plugins: { legend: { labels: { color: "#CBD5E1" } } },
+      plugins: { legend: { labels: { color: "#a8bfd3" } } },
       scales: {
-        x: { ticks: { color: "#94A3B8" }, grid: { color: "rgba(255,255,255,0.05)" } },
-        y: { type: "linear", position: "left", ticks: { color: "#00F2FE" }, grid: { color: "rgba(255,255,255,0.05)" } },
-        y1: { type: "linear", position: "right", ticks: { color: "#34D399" }, grid: { drawOnChartArea: false } },
+        x: { ticks: { color: "#7590a9" }, grid: { color: "rgba(150,205,240,0.08)" } },
+        y: { type: "linear", position: "left", ticks: { color: "#4cc9f0" }, grid: { color: "rgba(150,205,240,0.08)" } },
+        y1: { type: "linear", position: "right", ticks: { color: "#45d0c0" }, grid: { drawOnChartArea: false } },
       },
     },
   });
@@ -839,10 +816,7 @@ function setupPondsAndAlertsHandlers() {
       body: JSON.stringify(payload),
     });
     const data = await resp.json();
-    if (!resp.ok) {
-      alert(data.detail || "Failed to create pond.");
-      return;
-    }
+    if (!resp.ok) { alert(data.detail || "Failed to create pond."); return; }
     activePondId = data.pond.pond_id;
     localStorage.setItem("aquapro_pond", activePondId);
     form.reset();
@@ -863,7 +837,6 @@ async function loadPondsAndAlerts() {
     ponds.forEach((p) => {
       const opt = document.createElement("option");
       opt.value = p.pond_id;
-      opt.className = "bg-marine-950";
       opt.textContent = `${p.name}`;
       if (p.pond_id === activePondId) opt.selected = true;
       sel.appendChild(opt);
@@ -880,26 +853,26 @@ async function loadPondsAndAlerts() {
       const lw = p.latest_water;
       const isSelected = p.pond_id === activePondId;
       const rStatus = p.risk_status || "NORMAL";
-      const badgeCls = rStatus === "CRITICAL" ? "bg-rose-500/20 text-rose-300 border border-rose-500/40"
-        : (rStatus === "HIGH" || rStatus === "ATTENTION") ? "bg-amber-500/20 text-amber-300 border border-amber-500/40"
-        : "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30";
+      const badgeCls = rStatus === "CRITICAL" ? "bg-[#ff6b78]/20 text-[#ff6b78] border border-[#ff6b78]/40"
+        : (rStatus === "HIGH" || rStatus === "ATTENTION") ? "bg-[#f2b45a]/20 text-[#f2b45a] border border-[#f2b45a]/40"
+        : "bg-[#45d0c0]/15 text-[#45d0c0] border border-[#45d0c0]/30";
 
       const card = document.createElement("div");
-      card.className = `p-4 rounded-xl border transition-all space-y-2 text-xs ${isSelected ? "bg-aqua-400/10 border-aqua-400/50" : "bg-marine-950/70 border-slate-800"}`;
+      card.className = `p-4 rounded-xl border transition-all space-y-2 text-xs ${isSelected ? "bg-[#4cc9f0]/10 border-[#4cc9f0]/45" : "aqua-subcard"}`;
       card.innerHTML = `
         <div class="flex items-start justify-between gap-2">
           <div>
-            <div class="font-bold text-white text-sm">${p.name}</div>
-            <div class="text-[11px] font-mono text-slate-400">${p.species} · ${p.stocking_count} fish</div>
+            <div class="font-semibold text-[#e7f2fb] text-sm">${p.name}</div>
+            <div class="text-[11px] font-mono text-[#7590a9]">${p.species} · ${p.stocking_count} fish</div>
           </div>
           <span class="px-2 py-0.5 rounded-full font-mono text-[10px] ${badgeCls}">${td(rStatus)}</span>
         </div>
-        <div class="text-[11px] font-mono text-aqua-300">${lw ? `DO: ${lw.dissolved_oxygen} | NH₃: ${lw.ammonia} | Temp: ${lw.temperature}°C | pH: ${lw.ph}` : "No readings yet"}</div>
+        <div class="text-[11px] font-mono text-[#4cc9f0]">${lw ? `DO: ${lw.dissolved_oxygen} | NH₃: ${lw.ammonia} | Temp: ${lw.temperature}°C | pH: ${lw.ph}` : "No readings yet"}</div>
         <div class="pt-1 flex items-center justify-between">
-          <button type="button" onclick="selectActivePond('${p.pond_id}')" class="px-3 py-1 rounded-lg bg-aqua-400/15 hover:bg-aqua-400/25 text-aqua-300 font-semibold">
+          <button type="button" onclick="selectActivePond('${p.pond_id}')" class="btn py-1 px-3 text-xs">
             ${isSelected ? "Selected" : "Select Pond"}
           </button>
-          <span class="text-[10px] text-slate-400 font-mono">${p.open_alerts_count || 0} open alerts</span>
+          <span class="text-[10px] text-[#7590a9] font-mono">${p.open_alerts_count || 0} open alerts</span>
         </div>
       `;
       grid.appendChild(card);
@@ -930,7 +903,7 @@ async function loadAlertsOnly() {
   const list = document.getElementById("alertsCenterList");
   list.innerHTML = "";
   if (!alerts.length) {
-    list.innerHTML = `<div class="p-4 rounded-xl bg-marine-950/60 border border-slate-800 text-slate-400 text-center">No alerts recorded.</div>`;
+    list.innerHTML = `<div class="aqua-subcard p-4 text-[#7590a9] text-center">No alerts recorded.</div>`;
     return;
   }
 
@@ -941,18 +914,18 @@ async function loadAlertsOnly() {
     const actionTxt = td(a.remediation_summary);
 
     const item = document.createElement("div");
-    item.className = `p-3 rounded-xl border space-y-1.5 ${isOpen ? "bg-rose-950/30 border-rose-500/40" : "bg-marine-950/60 border-slate-800"}`;
+    item.className = `p-3 rounded-xl border space-y-1.5 ${isOpen ? "bg-[#ff6b78]/10 border-[#ff6b78]/40" : "aqua-subcard"}`;
     item.innerHTML = `
       <div class="flex items-center justify-between gap-2">
-        <span class="font-bold text-white">${param}</span>
-        <span class="px-2 py-0.5 rounded text-[10px] font-mono uppercase ${isOpen ? "bg-rose-500/25 text-rose-300" : "bg-slate-800 text-slate-300"}">${riskLvl} (${a.status})</span>
+        <span class="font-semibold text-[#e7f2fb]">${param}</span>
+        <span class="px-2 py-0.5 rounded text-[10px] font-mono uppercase ${isOpen ? "bg-[#ff6b78]/20 text-[#ff6b78]" : "bg-[#04121f] text-[#a8bfd3]"}">${riskLvl} (${a.status})</span>
       </div>
-      <div class="text-slate-300">${actionTxt}</div>
-      <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono">
+      <div class="text-[#a8bfd3]">${actionTxt}</div>
+      <div class="flex items-center justify-between text-[10px] text-[#7590a9] font-mono">
         <span>${a.pond_id} · ${String(a.timestamp).slice(0, 16)}</span>
         ${isOpen ? `<div class="flex gap-1.5">
-          <button type="button" onclick="actAlert(${a.id}, 'acknowledge')" class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 hover:bg-amber-500/30">Ack</button>
-          <button type="button" onclick="actAlert(${a.id}, 'resolve')" class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30">Resolve</button>
+          <button type="button" onclick="actAlert(${a.id}, 'acknowledge')" class="px-2 py-0.5 rounded border border-[#f2b45a]/40 text-[#f2b45a]">Ack</button>
+          <button type="button" onclick="actAlert(${a.id}, 'resolve')" class="px-2 py-0.5 rounded border border-[#45d0c0]/40 text-[#45d0c0]">Resolve</button>
         </div>` : ""}
       </div>
     `;
@@ -1010,19 +983,19 @@ async function loadAdminPanel() {
     grid.innerHTML = "";
     users.forEach((u) => {
       const card = document.createElement("div");
-      card.className = "p-3 rounded-xl bg-marine-950/70 border border-slate-800 space-y-2";
+      card.className = "aqua-subcard p-3 space-y-2";
       card.innerHTML = `
         <div class="flex items-center justify-between">
-          <span class="font-bold text-white">${u.full_name} (@${u.username})</span>
-          <span class="px-2 py-0.5 rounded bg-aqua-400/15 text-aqua-300 font-mono text-[10px]">${u.role}</span>
+          <span class="font-semibold text-[#e7f2fb]">${u.full_name} (@${u.username})</span>
+          <span class="px-2 py-0.5 rounded bg-[#4cc9f0]/15 text-[#4cc9f0] font-mono text-[10px]">${u.role}</span>
         </div>
-        <div class="text-[11px] text-slate-400">${u.email}</div>
+        <div class="text-[11px] text-[#7590a9]">${u.email}</div>
         <div class="flex items-center justify-between gap-2 pt-1">
-          <select onchange="changeUserRole(${u.id}, this.value)" class="bg-marine-900 border border-slate-700 rounded px-2 py-1 text-[11px] text-white">
+          <select onchange="changeUserRole(${u.id}, this.value)" class="bg-[#04121f] border border-[#96cdf0]/20 rounded px-2 py-1 text-[11px] text-white">
             <option value="farmer" ${u.role === "farmer" ? "selected" : ""}>farmer</option>
             <option value="admin" ${u.role === "admin" ? "selected" : ""}>admin</option>
           </select>
-          <button type="button" onclick="toggleUserActive(${u.id}, ${!u.is_active})" class="px-2 py-1 rounded border text-[10px] font-bold ${u.is_active ? "border-rose-500/40 text-rose-300" : "border-emerald-500/40 text-emerald-300"}">
+          <button type="button" onclick="toggleUserActive(${u.id}, ${!u.is_active})" class="px-2 py-1 rounded border text-[10px] font-semibold ${u.is_active ? "border-[#ff6b78]/40 text-[#ff6b78]" : "border-[#45d0c0]/40 text-[#45d0c0]"}">
             ${u.is_active ? "Disable" : "Enable"}
           </button>
         </div>
