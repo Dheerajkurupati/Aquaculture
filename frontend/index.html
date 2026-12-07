@@ -10,9 +10,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   
-  <!-- Tailwind CSS via CDN -->
+  <!-- Tailwind CSS, Chart.js & Lucide Icons via CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Lucide Icons via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
 
   <script>
@@ -46,7 +46,6 @@
   </script>
 
   <style>
-    /* Deep Oceanic Glass Architecture */
     body {
       background-color: #020713;
       color: #E2E8F0;
@@ -54,7 +53,6 @@
       overflow-x: hidden;
     }
 
-    /* Ambient Canvas Container */
     #ambientWaterCanvas {
       position: fixed;
       top: 0;
@@ -66,7 +64,6 @@
       opacity: 0.85;
     }
 
-    /* Million-Dollar Glassmorphic Surfaces */
     .glass-card {
       background: rgba(5, 18, 38, 0.72);
       backdrop-filter: blur(24px);
@@ -78,7 +75,6 @@
     .glass-card:hover {
       border-color: rgba(0, 242, 254, 0.38);
       box-shadow: 0 20px 45px -12px rgba(0, 242, 254, 0.18), 0 0 35px -5px rgba(0, 242, 254, 0.12);
-      transform: translateY(-2px);
     }
 
     .glass-card-subtle {
@@ -91,18 +87,10 @@
       background: rgba(6, 20, 44, 0.85);
     }
 
-    /* Glowing Accents */
-    .glow-aqua {
-      box-shadow: 0 0 25px -4px rgba(0, 242, 254, 0.4);
-    }
-    .glow-rose {
-      box-shadow: 0 0 25px -4px rgba(244, 63, 94, 0.45);
-    }
-    .glow-emerald {
-      box-shadow: 0 0 25px -4px rgba(16, 185, 129, 0.4);
-    }
+    .glow-aqua { box-shadow: 0 0 25px -4px rgba(0, 242, 254, 0.4); }
+    .glow-rose { box-shadow: 0 0 25px -4px rgba(244, 63, 94, 0.45); }
+    .glow-emerald { box-shadow: 0 0 25px -4px rgba(16, 185, 129, 0.4); }
 
-    /* Cyber-Marine Laser Scanline */
     @keyframes laserSweep {
       0% { top: 0%; opacity: 0.9; }
       50% { opacity: 1; }
@@ -119,7 +107,6 @@
       z-index: 25;
     }
 
-    /* Interactive Fluid Adjust Bar */
     input[type=range] {
       -webkit-appearance: none;
       width: 100%;
@@ -129,9 +116,7 @@
       outline: none;
       transition: all 0.2s;
     }
-    input[type=range]:hover {
-      background: #133568;
-    }
+    input[type=range]:hover { background: #133568; }
     input[type=range]::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
@@ -149,570 +134,757 @@
       box-shadow: 0 0 20px rgba(0, 242, 254, 0.95);
     }
 
-    /* Custom Scrollbar */
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
+    .nav-tab-active {
+      background: rgba(0, 242, 254, 0.14);
+      color: #00F2FE;
+      border-color: rgba(0, 242, 254, 0.45);
     }
-    ::-webkit-scrollbar-track {
-      background: #020713;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #133568;
-      border-radius: 3px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #00F2FE;
-    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #020713; }
+    ::-webkit-scrollbar-thumb { background: #133568; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #00F2FE; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col justify-between selection:bg-aqua-400 selection:text-black relative">
 
-  <!-- ================= LIVING WATER & FISH AMBIENCE CANVAS ================= -->
+  <!-- LIVING UNDERWATER BACKGROUND CANVAS -->
   <canvas id="ambientWaterCanvas"></canvas>
 
-  <!-- ================= ULTRA-CLEAN LUXURY NAVBAR (NO CLUTTER CHIPS) ================= -->
-  <header class="border-b border-aqua-500/20 bg-marine-950/80 backdrop-blur-2xl sticky top-0 z-50">
-    <div class="w-full max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between">
+  <!-- ================= AUTHENTICATION OVERLAY (LOGIN / REGISTER) ================= -->
+  <div id="authOverlay" class="fixed inset-0 z-[100] bg-marine-950/90 backdrop-blur-xl flex items-center justify-center p-4 hidden">
+    <div class="glass-card rounded-3xl max-w-md w-full p-7 space-y-6 border border-aqua-400/30">
+      <div class="text-center space-y-2">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-marine-900 border border-aqua-400/40 flex items-center justify-center text-aqua-400 shadow-lg">
+          <i data-lucide="shield-check" class="w-7 h-7"></i>
+        </div>
+        <h2 data-i18n="auth_title" class="text-xl font-extrabold text-white">Secure Aquaculture Access</h2>
+        <p data-i18n="auth_subtitle" class="text-xs text-slate-400">Sign in or register to manage ponds, telemetry, AI vision, and IoT devices.</p>
+      </div>
+
+      <!-- Mode Switcher -->
+      <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-marine-950/80 border border-slate-800 text-xs font-bold">
+        <button type="button" id="authTabLogin" class="py-2 rounded-lg bg-aqua-400/15 text-aqua-400 border border-aqua-400/30 transition-all" data-i18n="auth_login_tab">Sign In</button>
+        <button type="button" id="authTabRegister" class="py-2 rounded-lg text-slate-400 hover:text-white transition-all" data-i18n="auth_register_tab">Register</button>
+      </div>
+
+      <!-- Error Banner -->
+      <div id="authErrorBox" class="hidden p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs font-medium"></div>
+
+      <!-- Login Form -->
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1" data-i18n="auth_username">Username or Email</label>
+          <input type="text" id="loginUsername" required placeholder="admin" class="w-full px-3.5 py-2.5 rounded-xl bg-marine-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-aqua-400">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1" data-i18n="auth_password">Password</label>
+          <input type="password" id="loginPassword" required placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl bg-marine-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-aqua-400">
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-aqua-400 to-blue-600 text-marine-950 font-extrabold text-sm shadow-lg glow-aqua hover:opacity-95 transition-all" data-i18n="auth_signin_btn">
+          Sign In to Dashboard
+        </button>
+        <p class="text-[11px] text-center text-slate-400 font-mono" data-i18n="auth_demo_hint">
+          Default Admin: admin / Admin@123 (or register a new Operator account)
+        </p>
+      </form>
+
+      <!-- Register Form -->
+      <form id="registerForm" class="space-y-3.5 hidden">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1" data-i18n="auth_fullname">Full Name</label>
+          <input type="text" id="regFullName" required placeholder="Ravi Kumar" class="w-full px-3.5 py-2 rounded-xl bg-marine-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-aqua-400">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1" data-i18n="auth_reg_username">Username</label>
+          <input type="text" id="regUsername" required placeholder="ravi_farmer" class="w-full px-3.5 py-2 rounded-xl bg-marine-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-aqua-400">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1" data-i18n="auth_email">Email Address</label>
+          <input type="email" id="regEmail" required placeholder="ravi@farm.in" class="w-full px-3.5 py-2 rounded-xl bg-marine-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-aqua-400">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1" data-i18n="auth_password">Password</label>
+          <input type="password" id="regPassword" required minlength="6" placeholder="Min 6 characters" class="w-full px-3.5 py-2 rounded-xl bg-marine-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-aqua-400">
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-aqua-400 to-blue-600 text-marine-950 font-extrabold text-sm shadow-lg glow-aqua hover:opacity-95 transition-all" data-i18n="auth_register_btn">
+          Create Farmer Account
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= CLEAN MINIMAL HEADER ================= -->
+  <header class="border-b border-aqua-500/20 bg-marine-950/85 backdrop-blur-2xl sticky top-0 z-50">
+    <div class="w-full max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
       
-      <!-- Brand & Project Identity (Clean & Elegant) -->
-      <div class="flex items-center space-x-3.5">
+      <!-- Brand Identity -->
+      <div class="flex items-center space-x-3">
         <div class="relative group">
           <div class="absolute -inset-1 bg-gradient-to-r from-aqua-400 to-blue-600 rounded-2xl blur-sm opacity-50 group-hover:opacity-100 transition duration-300"></div>
-          <div class="relative w-11 h-11 rounded-2xl bg-marine-900 border border-aqua-400/40 flex items-center justify-center text-aqua-400 shadow-xl">
-            <i data-lucide="waves" class="w-6 h-6 animate-pulse"></i>
+          <div class="relative w-10 h-10 rounded-2xl bg-marine-900 border border-aqua-400/40 flex items-center justify-center text-aqua-400 shadow-xl">
+            <i data-lucide="waves" class="w-5 h-5 animate-pulse"></i>
           </div>
         </div>
         <div>
-          <div class="flex items-center space-x-2">
-            <h1 class="text-xl font-extrabold tracking-tight text-white">
-              AquaPro <span class="text-transparent bg-clip-text bg-gradient-to-r from-aqua-400 to-sky-400">AI</span>
-            </h1>
-            <span class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-aqua-400/10 text-aqua-300 border border-aqua-400/30">
-              Autonomous OS
-            </span>
-          </div>
-          <p class="text-xs text-slate-400 font-medium">
+          <h1 class="text-lg font-extrabold tracking-tight text-white leading-tight">
+            AquaPro <span class="text-transparent bg-clip-text bg-gradient-to-r from-aqua-400 to-sky-400">AI</span>
+          </h1>
+          <p data-i18n="brand_subtitle" class="text-[11px] text-slate-400 font-medium hidden sm:block">
             AI-Powered Smart Aquaculture Decision Support System
           </p>
         </div>
       </div>
 
-      <!-- Right Simple & Refined Status Indicator -->
-      <div class="flex items-center space-x-3">
-        <div class="px-3.5 py-1.5 rounded-full bg-marine-900/90 border border-aqua-500/30 text-xs font-mono font-medium text-slate-300 flex items-center space-x-2 shadow-sm">
-          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span class="text-slate-200">Neural Core Online</span>
+      <!-- Clean Tab Navigation -->
+      <nav class="flex items-center space-x-1.5 text-xs font-semibold overflow-x-auto">
+        <button type="button" data-tab="monitor" class="nav-tab nav-tab-active px-3 py-1.5 rounded-xl border border-transparent transition-all flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="activity" class="w-3.5 h-3.5"></i>
+          <span data-i18n="tab_monitor">Live Monitor</span>
+        </button>
+        <button type="button" data-tab="analytics" class="nav-tab px-3 py-1.5 rounded-xl border border-transparent text-slate-300 hover:text-white hover:bg-marine-900/80 transition-all flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="line-chart" class="w-3.5 h-3.5"></i>
+          <span data-i18n="tab_analytics">Analytics & Growth</span>
+        </button>
+        <button type="button" data-tab="ponds" class="nav-tab px-3 py-1.5 rounded-xl border border-transparent text-slate-300 hover:text-white hover:bg-marine-900/80 transition-all flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="bell" class="w-3.5 h-3.5"></i>
+          <span data-i18n="tab_ponds">Ponds & Alerts</span>
+          <span id="openAlertsPill" class="hidden px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[10px] font-mono">0</span>
+        </button>
+        <button type="button" id="navTabIot" data-tab="iot" class="nav-tab px-3 py-1.5 rounded-xl border border-transparent text-slate-300 hover:text-white hover:bg-marine-900/80 transition-all flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="cpu" class="w-3.5 h-3.5"></i>
+          <span data-i18n="tab_iot">IoT & Security</span>
+        </button>
+      </nav>
+
+      <!-- Right Controls: Active Pond Selector, Language Toggle, User Pill -->
+      <div class="flex items-center space-x-2.5 text-xs">
+        <div class="flex items-center space-x-1.5 bg-marine-900/90 border border-aqua-500/25 rounded-xl px-2.5 py-1">
+          <span data-i18n="active_pond_label" class="text-slate-400 font-medium hidden md:inline">Pond:</span>
+          <select id="globalPondSelector" class="bg-transparent text-aqua-300 font-semibold focus:outline-none cursor-pointer max-w-[170px]">
+            <option value="pond_1" class="bg-marine-950">Demo Production Pond A1</option>
+          </select>
+        </div>
+
+        <button type="button" id="langToggleBtn" class="px-2.5 py-1.5 rounded-xl bg-marine-900/90 border border-slate-700 hover:border-aqua-400/50 text-slate-200 font-mono font-bold transition-all">
+          EN / తెలుగు
+        </button>
+
+        <div id="userControls" class="hidden flex items-center space-x-2 pl-1">
+          <span id="currentUserBadge" class="px-2.5 py-1 rounded-xl bg-aqua-400/10 border border-aqua-400/30 text-aqua-300 font-mono font-semibold hidden sm:inline-block">
+            admin
+          </span>
+          <button type="button" id="logoutBtn" class="px-2.5 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 font-semibold transition-all" data-i18n="logout_btn">
+            Logout
+          </button>
         </div>
       </div>
 
     </div>
   </header>
 
-  <!-- ================= MAIN WORKSPACE (EXPANSIVE & RESPONSIVE) ================= -->
+  <!-- ================= MAIN WORKSPACE ================= -->
   <main class="w-full max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 space-y-6 relative z-10">
 
-    <!-- ----------------- TWO BALANCED OPERATIONS PANELS (SPLIT 5:7) ----------------- -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+    <!-- ================================================================ -->
+    <!-- TAB 1: LIVE MONITOR (ORIGINAL CORE DASHBOARD PRESERVED INTACT)   -->
+    <!-- ================================================================ -->
+    <div id="tab-monitor" class="tab-panel space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
 
-      <!-- LEFT: 1. FISH MONITORING INPUT (EDGE-TO-EDGE, NO VOIDS) -->
-      <section class="lg:col-span-5 glass-card rounded-2xl p-5 flex flex-col justify-between space-y-4">
-        <div>
-          <!-- Header -->
-          <div class="flex items-center justify-between pb-3 border-b border-aqua-500/20 mb-3">
-            <div class="flex items-center space-x-2.5">
-              <div class="p-1.5 rounded-xl bg-aqua-400/10 text-aqua-400">
-                <i data-lucide="camera" class="w-4 h-4"></i>
+        <!-- LEFT: 1. FISH MONITORING INPUT -->
+        <section class="lg:col-span-5 glass-card rounded-2xl p-5 flex flex-col justify-between space-y-4">
+          <div>
+            <div class="flex items-center justify-between pb-3 border-b border-aqua-500/20 mb-3">
+              <div class="flex items-center space-x-2.5">
+                <div class="p-1.5 rounded-xl bg-aqua-400/10 text-aqua-400">
+                  <i data-lucide="camera" class="w-4 h-4"></i>
+                </div>
+                <h2 data-i18n="sec1_title" class="text-sm sm:text-base font-bold text-white tracking-wide">
+                  1. Fish Monitoring Input
+                </h2>
               </div>
-              <h2 class="text-sm sm:text-base font-bold text-white tracking-wide">
-                1. Fish Monitoring Input
-              </h2>
+              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-md bg-aqua-400/10 text-aqua-400 border border-aqua-400/30">
+                YOLOv8 Vision
+              </span>
             </div>
-            <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-md bg-aqua-400/10 text-aqua-400 border border-aqua-400/30">
-              YOLOv8 Vision
-            </span>
-          </div>
 
-          <p class="text-xs text-slate-300 mb-3.5 leading-relaxed">
-            Upload your underwater pond image to run fish detection, counting, biomass estimation, and health pathology screening:
-          </p>
+            <p data-i18n="sec1_desc" class="text-xs text-slate-300 mb-3.5 leading-relaxed">
+              Upload your underwater pond image to run fish detection, counting, biomass estimation, and health pathology screening:
+            </p>
 
-          <!-- Edge-to-Edge Image Dropzone (Zero Blank Space) -->
-          <div id="dropzone" class="relative group w-full rounded-2xl border-2 border-dashed border-aqua-500/30 hover:border-aqua-400 bg-marine-950/70 transition-all duration-300 cursor-pointer overflow-hidden min-h-[340px] flex items-center justify-center p-2.5">
-            <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,image/jpg" class="hidden">
-            
-            <!-- Laser Scanline Animation during Inference -->
-            <div id="scanlineLaser" class="laser-line hidden"></div>
+            <div id="dropzone" class="relative group w-full rounded-2xl border-2 border-dashed border-aqua-500/30 hover:border-aqua-400 bg-marine-950/70 transition-all duration-300 cursor-pointer overflow-hidden min-h-[340px] flex items-center justify-center p-2.5">
+              <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,image/jpg" class="hidden">
+              <div id="scanlineLaser" class="laser-line hidden"></div>
 
-            <!-- Empty Dropzone State -->
-            <div id="dropzoneContent" class="text-center py-12 px-4 space-y-3.5">
-              <div class="relative w-16 h-16 mx-auto">
-                <div class="absolute -inset-1 rounded-2xl bg-aqua-400/20 blur-sm group-hover:bg-aqua-400/40 transition duration-300"></div>
-                <div class="relative w-16 h-16 rounded-2xl bg-marine-900 border border-aqua-400/40 text-aqua-400 flex items-center justify-center shadow-lg group-hover:scale-105 transition-transform duration-300">
-                  <i data-lucide="upload-cloud" class="w-8 h-8"></i>
+              <div id="dropzoneContent" class="text-center py-12 px-4 space-y-3.5">
+                <div class="relative w-16 h-16 mx-auto">
+                  <div class="absolute -inset-1 rounded-2xl bg-aqua-400/20 blur-sm group-hover:bg-aqua-400/40 transition duration-300"></div>
+                  <div class="relative w-16 h-16 rounded-2xl bg-marine-900 border border-aqua-400/40 text-aqua-400 flex items-center justify-center shadow-lg group-hover:scale-105 transition-transform duration-300">
+                    <i data-lucide="upload-cloud" class="w-8 h-8"></i>
+                  </div>
+                </div>
+                <div>
+                  <div data-i18n="drop_title" class="text-sm font-bold text-white group-hover:text-aqua-300 transition-colors">
+                    Click to Browse or Drag Pond Image Here
+                  </div>
+                  <p data-i18n="drop_sub" class="text-xs text-slate-400 mt-1">
+                    Supports Underwater Carps, Tilapia, Rohu, Pangasius (.JPG, .PNG, .WEBP)
+                  </p>
                 </div>
               </div>
-              <div>
-                <div class="text-sm font-bold text-white group-hover:text-aqua-300 transition-colors">
-                  Click to Browse or Drag Pond Image Here
+
+              <div id="previewArea" class="hidden w-full space-y-2.5">
+                <div class="relative w-full rounded-xl overflow-hidden border border-aqua-500/30 bg-marine-950 flex items-center justify-center">
+                  <img id="previewImage" src="" alt="Uploaded Underwater Preview" class="w-full h-auto max-h-[380px] object-cover rounded-lg">
                 </div>
-                <p class="text-xs text-slate-400 mt-1">
-                  Supports Underwater Carps, Tilapia, Rohu, Pangasius (.JPG, .PNG, .WEBP)
+                <div class="flex items-center justify-between text-xs px-1 text-slate-300">
+                  <span id="previewFilename" class="font-mono text-aqua-400 truncate max-w-[280px]">fish_feed.jpg</span>
+                  <button type="button" id="removeFileBtn" class="text-rose-400 hover:text-rose-300 font-semibold flex items-center gap-1 transition-colors">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    <span>Remove / Change Image</span>
+                  </button>
+                </div>
+              </div>
+
+              <div id="visionLoadingOverlay" class="absolute inset-0 bg-marine-950/85 backdrop-blur-md hidden flex-col items-center justify-center space-y-3 z-30">
+                <div class="w-12 h-12 rounded-full border-4 border-aqua-400/20 border-t-aqua-400 animate-spin"></div>
+                <p class="text-xs font-mono font-bold text-aqua-300 tracking-wider animate-pulse">
+                  RUNNING YOLOv8n NEURAL INFERENCE...
                 </p>
               </div>
-              <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-mono text-aqua-300 bg-aqua-400/10 border border-aqua-400/25">
-                <i data-lucide="check-circle" class="w-3.5 h-3.5 text-aqua-400"></i>
-                <span>Auto-normalized contrast & backscatter filtering</span>
+            </div>
+          </div>
+
+          <div class="space-y-3 pt-2 border-t border-slate-800 text-xs text-slate-300">
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <div class="flex justify-between mb-1">
+                  <span class="text-slate-400">Detection Confidence:</span>
+                  <span id="confDisplay" class="font-mono text-aqua-400 font-bold">30%</span>
+                </div>
+                <input type="range" id="confSlider" min="10" max="85" value="30">
+              </div>
+              <div>
+                <div class="flex justify-between mb-1">
+                  <span class="text-slate-400">Mean Fish Weight:</span>
+                  <span id="weightDisplay" class="font-mono text-aqua-400 font-bold">0.35 kg</span>
+                </div>
+                <input type="range" id="weightSlider" min="0.10" max="1.50" step="0.05" value="0.35">
               </div>
             </div>
+          </div>
+        </section>
 
-            <!-- Full-Width Edge-to-Edge Image Preview Area -->
-            <div id="previewArea" class="hidden w-full space-y-2.5">
-              <div class="relative w-full rounded-xl overflow-hidden border border-aqua-500/30 bg-marine-950 flex items-center justify-center">
-                <img id="previewImage" src="" alt="Uploaded Underwater Preview" class="w-full h-auto max-h-[380px] object-cover rounded-lg">
+        <!-- RIGHT: 2. WATER QUALITY TELEMETRY ADJUST BARS -->
+        <section class="lg:col-span-7 glass-card rounded-2xl p-5 flex flex-col justify-between space-y-4">
+          <div>
+            <div class="flex items-center justify-between pb-3 border-b border-aqua-500/20 mb-3">
+              <div class="flex items-center space-x-2.5">
+                <div class="p-1.5 rounded-xl bg-blue-500/10 text-blue-400">
+                  <i data-lucide="sliders" class="w-4 h-4"></i>
+                </div>
+                <h2 data-i18n="sec2_title" class="text-sm sm:text-base font-bold text-white tracking-wide">
+                  2. Water Quality Telemetry (Interactive Adjust Bars)
+                </h2>
               </div>
-              <div class="flex items-center justify-between text-xs px-1 text-slate-300">
-                <span id="previewFilename" class="font-mono text-aqua-400 truncate max-w-[280px]">fish_feed.jpg</span>
-                <button type="button" id="removeFileBtn" class="text-rose-400 hover:text-rose-300 font-semibold flex items-center gap-1 transition-colors">
-                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                  <span>Remove / Change Image</span>
-                </button>
-              </div>
+              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+                ICAR / FAO Standards
+              </span>
             </div>
 
-            <!-- Loading Spinner Overlay -->
-            <div id="visionLoadingOverlay" class="absolute inset-0 bg-marine-950/85 backdrop-blur-md hidden flex-col items-center justify-center space-y-3 z-30">
-              <div class="w-12 h-12 rounded-full border-4 border-aqua-400/20 border-t-aqua-400 animate-spin"></div>
-              <p class="text-xs font-mono font-bold text-aqua-300 tracking-wider animate-pulse">
-                RUNNING YOLOv8n NEURAL INFERENCE...
+            <p data-i18n="sec2_desc" class="text-xs text-slate-300 mb-4 leading-relaxed">
+              Adjust the 5 sensor telemetry bars below. Live biological risk points, aeration requirements, and feeding safety recalculate dynamically:
+            </p>
+
+            <div class="space-y-3.5">
+              <div class="p-3 rounded-xl glass-card-subtle space-y-1.5">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-bold text-white flex items-center gap-1.5">
+                    <i data-lucide="wind" class="w-4 h-4 text-aqua-400"></i>
+                    <span data-i18n="lbl_do">Dissolved Oxygen (DO)</span>
+                  </span>
+                  <div class="flex items-center space-x-2">
+                    <span id="badgeDO" class="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">OPTIMAL</span>
+                    <span id="valDO" class="font-mono font-bold text-sm text-aqua-400 bg-marine-950 px-2 py-0.5 rounded border border-aqua-500/30">5.5 mg/L</span>
+                  </div>
+                </div>
+                <input type="range" id="sliderDO" min="0.5" max="14.0" step="0.1" value="5.5">
+                <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono">
+                  <span class="text-rose-400 font-semibold">0.5 mg/L (Fatal Hypoxia)</span>
+                  <span class="text-slate-300 font-medium">Safe: ≥ 5.0 | Danger: &lt; 3.0</span>
+                  <span>14.0 mg/L</span>
+                </div>
+              </div>
+
+              <div class="p-3 rounded-xl glass-card-subtle space-y-1.5">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-bold text-white flex items-center gap-1.5">
+                    <i data-lucide="alert-octagon" class="w-4 h-4 text-rose-400"></i>
+                    <span data-i18n="lbl_amm">Total Ammonia Nitrogen (TAN / NH₃)</span>
+                  </span>
+                  <div class="flex items-center space-x-2">
+                    <span id="badgeAmm" class="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">SAFE</span>
+                    <span id="valAmm" class="font-mono font-bold text-sm text-aqua-400 bg-marine-950 px-2 py-0.5 rounded border border-aqua-500/30">0.03 mg/L</span>
+                  </div>
+                </div>
+                <input type="range" id="sliderAmm" min="0.00" max="0.50" step="0.01" value="0.03">
+                <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono">
+                  <span>0.00 mg/L</span>
+                  <span class="text-slate-300 font-medium">Safe: &lt; 0.05 | Toxic: &gt; 0.05 mg/L</span>
+                  <span class="text-rose-400 font-semibold">0.50 mg/L (Toxic)</span>
+                </div>
+              </div>
+
+              <div class="p-3 rounded-xl glass-card-subtle space-y-1.5">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-bold text-white flex items-center gap-1.5">
+                    <i data-lucide="thermometer" class="w-4 h-4 text-amber-400"></i>
+                    <span data-i18n="lbl_temp">Water Temperature</span>
+                  </span>
+                  <div class="flex items-center space-x-2">
+                    <span id="badgeTemp" class="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">OPTIMAL</span>
+                    <span id="valTemp" class="font-mono font-bold text-sm text-aqua-400 bg-marine-950 px-2 py-0.5 rounded border border-aqua-500/30">29.0 °C</span>
+                  </div>
+                </div>
+                <input type="range" id="sliderTemp" min="15.0" max="40.0" step="0.5" value="29.0">
+                <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono">
+                  <span>15.0 °C (Cold)</span>
+                  <span class="text-slate-300 font-medium">Optimal Range: 25.0 - 32.0 °C</span>
+                  <span>40.0 °C (Heat)</span>
+                </div>
+              </div>
+
+              <div class="p-3 rounded-xl glass-card-subtle space-y-1.5">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-bold text-white flex items-center gap-1.5">
+                    <i data-lucide="gauge" class="w-4 h-4 text-sky-400"></i>
+                    <span data-i18n="lbl_ph">pH Level</span>
+                  </span>
+                  <div class="flex items-center space-x-2">
+                    <span id="badgePH" class="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">OPTIMAL</span>
+                    <span id="valPH" class="font-mono font-bold text-sm text-aqua-400 bg-marine-950 px-2 py-0.5 rounded border border-aqua-500/30">7.5 pH</span>
+                  </div>
+                </div>
+                <input type="range" id="sliderPH" min="4.0" max="11.0" step="0.1" value="7.5">
+                <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono">
+                  <span class="text-rose-400">4.0 (Acid)</span>
+                  <span class="text-slate-300 font-medium">Safe: 6.5 - 8.5</span>
+                  <span class="text-rose-400">11.0 (Alkaline)</span>
+                </div>
+              </div>
+
+              <div class="p-3 rounded-xl glass-card-subtle space-y-1.5">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-bold text-white flex items-center gap-1.5">
+                    <i data-lucide="eye" class="w-4 h-4 text-purple-400"></i>
+                    <span data-i18n="lbl_turb">Turbidity (Suspended Mud / Algae Clarity)</span>
+                  </span>
+                  <div class="flex items-center space-x-2">
+                    <span id="badgeTurb" class="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">OPTIMAL</span>
+                    <span id="valTurb" class="font-mono font-bold text-sm text-aqua-400 bg-marine-950 px-2 py-0.5 rounded border border-aqua-500/30">30.0 NTU</span>
+                  </div>
+                </div>
+                <input type="range" id="sliderTurb" min="5.0" max="150.0" step="1.0" value="30.0">
+                <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono">
+                  <span>5.0 NTU</span>
+                  <span class="text-slate-300 font-medium">Optimal Range: 15 - 45 NTU</span>
+                  <span>150.0 NTU</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
+            <span>Multi-factor Fusion:</span>
+            <span class="font-mono text-aqua-400 font-semibold">Chemical Telemetry + Computer Vision</span>
+          </div>
+        </section>
+      </div>
+
+      <!-- ANALYZE BUTTON -->
+      <div>
+        <button type="button" id="analyzeBtn" class="group relative w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-aqua-400 via-sky-500 to-blue-600 hover:from-aqua-300 hover:to-blue-500 text-marine-950 font-extrabold text-sm sm:text-base tracking-wider uppercase shadow-2xl glow-aqua active:scale-[0.99] transition-all flex items-center justify-center gap-3 overflow-hidden cursor-pointer">
+          <span class="absolute inset-0 w-full h-full bg-white/20 transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000"></span>
+          <span id="btnSpinner" class="hidden w-5 h-5 border-3 border-marine-950/30 border-t-marine-950 rounded-full animate-spin"></span>
+          <i data-lucide="zap" class="w-5 h-5 text-marine-950"></i>
+          <span id="btnText" data-i18n="analyze_btn">🚀 Analyze Pond & Generate AI Recommendations</span>
+        </button>
+
+        <div id="validationWarning" class="hidden mt-3 p-3 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs font-medium flex items-center gap-2">
+          <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-400 flex-shrink-0"></i>
+          <span>Please upload an underwater fish pond image in Section 1 before running the analysis.</span>
+        </div>
+      </div>
+
+      <!-- RESULTS SECTION -->
+      <div id="resultsSection" class="hidden space-y-6 pt-2">
+        <div class="flex items-center justify-between pb-2 border-b border-aqua-500/20">
+          <h2 data-i18n="results_title" class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+            📊 Pond Analysis Results
+          </h2>
+          <span id="latencyBadge" class="text-xs font-mono font-bold text-aqua-400 bg-marine-900 border border-aqua-500/30 px-3 py-1 rounded-lg">
+            Latency: 0 ms
+          </span>
+        </div>
+
+        <div id="statusBanner" class="rounded-2xl p-5 sm:p-6 border transition-all flex flex-col md:flex-row md:items-center justify-between gap-4 bg-emerald-950/50 border-emerald-500/50 glow-emerald">
+          <div class="flex items-start space-x-4">
+            <div id="statusIconWrap" class="p-3.5 rounded-2xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+              <i data-lucide="shield-check" class="w-8 h-8"></i>
+            </div>
+            <div>
+              <div class="flex items-center space-x-3">
+                <h3 id="statusBannerTitle" class="text-lg sm:text-xl font-extrabold text-white tracking-wide">POND STATUS NORMAL</h3>
+                <span id="statusRiskBadge" class="text-xs px-3 py-1 rounded-full font-mono font-bold bg-emerald-500/30 text-emerald-300 border border-emerald-500/40">RISK SCORE: 0/100</span>
+              </div>
+              <p id="statusBannerSubtitle" class="text-xs sm:text-sm text-slate-300 mt-1.5 leading-relaxed max-w-3xl">
+                All 5 critical aquaculture parameters comply with ICAR / FAO guidelines.
               </p>
             </div>
           </div>
-        </div>
 
-        <!-- Vision Micro-Adjusters -->
-        <div class="space-y-3 pt-2 border-t border-slate-800 text-xs text-slate-300">
-          <div class="grid grid-cols-2 gap-4">
+          <div class="flex items-center space-x-4 border-t md:border-t-0 md:border-l border-slate-700/60 pt-3 md:pt-0 md:pl-6 text-xs font-mono">
             <div>
-              <div class="flex justify-between mb-1">
-                <span class="text-slate-400">Detection Confidence:</span>
-                <span id="confDisplay" class="font-mono text-aqua-400 font-bold">30%</span>
-              </div>
-              <input type="range" id="confSlider" min="10" max="85" value="30">
+              <div class="text-[10px] uppercase font-bold text-slate-400">Surface Aerator Relay</div>
+              <div id="aeratorActuatorBadge" class="font-bold text-slate-300 text-sm mt-0.5">STANDBY (ECO)</div>
             </div>
+            <div class="h-8 w-px bg-slate-800"></div>
             <div>
-              <div class="flex justify-between mb-1">
-                <span class="text-slate-400">Mean Fish Weight:</span>
-                <span id="weightDisplay" class="font-mono text-aqua-400 font-bold">0.35 kg</span>
-              </div>
-              <input type="range" id="weightSlider" min="0.10" max="1.50" step="0.05" value="0.35">
+              <div class="text-[10px] uppercase font-bold text-slate-400">Automated Feeder</div>
+              <div id="feederActuatorBadge" class="font-bold text-aqua-400 text-sm mt-0.5">SCHEDULED</div>
             </div>
           </div>
         </div>
-      </section>
 
-      <!-- RIGHT: 2. WATER QUALITY TELEMETRY ADJUST BARS (7 COLS) -->
-      <section class="lg:col-span-7 glass-card rounded-2xl p-5 flex flex-col justify-between space-y-4">
-        <div>
-          <!-- Header -->
-          <div class="flex items-center justify-between pb-3 border-b border-aqua-500/20 mb-3">
-            <div class="flex items-center space-x-2.5">
-              <div class="p-1.5 rounded-xl bg-blue-500/10 text-blue-400">
-                <i data-lucide="sliders" class="w-4 h-4"></i>
-              </div>
-              <h2 class="text-sm sm:text-base font-bold text-white tracking-wide">
-                2. Water Quality Telemetry (Interactive Adjust Bars)
-              </h2>
-            </div>
-            <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
-              ICAR / FAO Standards
-            </span>
-          </div>
-
-          <p class="text-xs text-slate-300 mb-4 leading-relaxed">
-            Adjust the 5 sensor telemetry bars below. Live biological risk points, aeration requirements, and feeding safety recalculate dynamically:
-          </p>
-
-          <!-- 5 Fluid Adjust Bars -->
-          <div class="space-y-3.5">
-
-            <!-- 1. Dissolved Oxygen -->
-            <div class="p-3 rounded-xl glass-card-subtle space-y-1.5 hover:border-aqua-400/40 transition-all">
-              <div class="flex items-center justify-between text-xs">
-                <span class="font-bold text-white flex items-center gap-1.5">
-                  <i data-lucide="wind" class="w-4 h-4 text-aqua-400"></i>
-                  Dissolved Oxygen (DO)
-                </span>
-                <div class="flex items-center space-x-2">
-                  <span id="badgeDO" class="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">OPTIMAL</span>
-                  <span id="valDO" class="font-mono font-bold text-sm text-aqua-400 bg-marine-950 px-2 py-0.5 rounded border border-aqua-500/30">5.5 mg/L</span>
-                </div>
-              </div>
-              <input type="range" id="sliderDO" min="0.5" max="14.0" step="0.1" value="5.5">
-              <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono">
-                <span class="text-rose-400 font-semibold">0.5 mg/L (Fatal Hypoxia)</span>
-                <span class="text-slate-300 font-medium">Safe: ≥ 5.0 | Danger: &lt; 3.0</span>
-                <span>14.0 mg/L</span>
-              </div>
-            </div>
-
-            <!-- 2. Ammonia -->
-            <div class="p-3 rounded-xl glass-card-subtle space-y-1.5 hover:border-aqua-400/40 transition-all">
-              <div class="flex items-center justify-between text-xs">
-                <span class="font-bold text-white flex items-center gap-1.5">
-                  <i data-lucide="alert-octagon" class="w-4 h-4 text-rose-400"></i>
-                  Total Ammonia Nitrogen (TAN / NH₃)
-                </span>
-                <div class="flex items-center space-x-2">
-                  <span id="badgeAmm" class="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">SAFE</span>
-                  <span id="valAmm" class="font-mono font-bold text-sm text-aqua-400 bg-marine-950 px-2 py-0.5 rounded border border-aqua-500/30">0.03 mg/L</span>
-                </div>
-              </div>
-              <input type="range" id="sliderAmm" min="0.00" max="0.50" step="0.01" value="0.03">
-              <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono">
-                <span>0.00 mg/L</span>
-                <span class="text-slate-300 font-medium">Safe: &lt; 0.05 | Toxic: &gt; 0.05 mg/L (Burns gills)</span>
-                <span class="text-rose-400 font-semibold">0.50 mg/L (Toxic)</span>
-              </div>
-            </div>
-
-            <!-- 3. Water Temperature -->
-            <div class="p-3 rounded-xl glass-card-subtle space-y-1.5 hover:border-aqua-400/40 transition-all">
-              <div class="flex items-center justify-between text-xs">
-                <span class="font-bold text-white flex items-center gap-1.5">
-                  <i data-lucide="thermometer" class="w-4 h-4 text-amber-400"></i>
-                  Water Temperature
-                </span>
-                <div class="flex items-center space-x-2">
-                  <span id="badgeTemp" class="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">OPTIMAL</span>
-                  <span id="valTemp" class="font-mono font-bold text-sm text-aqua-400 bg-marine-950 px-2 py-0.5 rounded border border-aqua-500/30">29.0 °C</span>
-                </div>
-              </div>
-              <input type="range" id="sliderTemp" min="15.0" max="40.0" step="0.5" value="29.0">
-              <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono">
-                <span>15.0 °C (Cold Stress)</span>
-                <span class="text-slate-300 font-medium">Optimal Range: 25.0 - 32.0 °C</span>
-                <span>40.0 °C (Heat Stress)</span>
-              </div>
-            </div>
-
-            <!-- 4. pH Level -->
-            <div class="p-3 rounded-xl glass-card-subtle space-y-1.5 hover:border-aqua-400/40 transition-all">
-              <div class="flex items-center justify-between text-xs">
-                <span class="font-bold text-white flex items-center gap-1.5">
-                  <i data-lucide="gauge" class="w-4 h-4 text-sky-400"></i>
-                  pH Level
-                </span>
-                <div class="flex items-center space-x-2">
-                  <span id="badgePH" class="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">OPTIMAL</span>
-                  <span id="valPH" class="font-mono font-bold text-sm text-aqua-400 bg-marine-950 px-2 py-0.5 rounded border border-aqua-500/30">7.5 pH</span>
-                </div>
-              </div>
-              <input type="range" id="sliderPH" min="4.0" max="11.0" step="0.1" value="7.5">
-              <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono">
-                <span class="text-rose-400">4.0 (Acid Burn)</span>
-                <span class="text-slate-300 font-medium">Safe: 6.5 - 8.5 (&gt; 8.5 triggers toxic NH₃ gas)</span>
-                <span class="text-rose-400">11.0 (Alkaline)</span>
-              </div>
-            </div>
-
-            <!-- 5. Turbidity -->
-            <div class="p-3 rounded-xl glass-card-subtle space-y-1.5 hover:border-aqua-400/40 transition-all">
-              <div class="flex items-center justify-between text-xs">
-                <span class="font-bold text-white flex items-center gap-1.5">
-                  <i data-lucide="eye" class="w-4 h-4 text-purple-400"></i>
-                  Turbidity (Suspended Mud / Algae Clarity)
-                </span>
-                <div class="flex items-center space-x-2">
-                  <span id="badgeTurb" class="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">OPTIMAL</span>
-                  <span id="valTurb" class="font-mono font-bold text-sm text-aqua-400 bg-marine-950 px-2 py-0.5 rounded border border-aqua-500/30">30.0 NTU</span>
-                </div>
-              </div>
-              <input type="range" id="sliderTurb" min="5.0" max="150.0" step="1.0" value="30.0">
-              <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono">
-                <span>5.0 NTU (Clear)</span>
-                <span class="text-slate-300 font-medium">Optimal Range: 15 - 45 NTU (&gt; 50 NTU clogs gills)</span>
-                <span>150.0 NTU</span>
-              </div>
-            </div>
-
-          </div>
-        </div>
-
-        <div class="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
-          <span>Multi-factor Fusion:</span>
-          <span class="font-mono text-aqua-400 font-semibold">Chemical Telemetry + Computer Vision</span>
-        </div>
-      </section>
-
-    </div>
-
-    <!-- ----------------- PRIMARY ACTION BUTTON (HIGH-END GLOWING AQUA PRESENCE) ----------------- -->
-    <div>
-      <button type="button" id="analyzeBtn" class="group relative w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-aqua-400 via-sky-500 to-blue-600 hover:from-aqua-300 hover:to-blue-500 text-marine-950 font-extrabold text-sm sm:text-base tracking-wider uppercase shadow-2xl glow-aqua active:scale-[0.99] transition-all flex items-center justify-center gap-3 overflow-hidden cursor-pointer">
-        <span class="absolute inset-0 w-full h-full bg-white/20 transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000"></span>
-        <span id="btnSpinner" class="hidden w-5 h-5 border-3 border-marine-950/30 border-t-marine-950 rounded-full animate-spin"></span>
-        <i data-lucide="zap" class="w-5 h-5 text-marine-950"></i>
-        <span id="btnText">🚀 Analyze Pond & Generate AI Recommendations</span>
-      </button>
-
-      <div id="validationWarning" class="hidden mt-3 p-3 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs font-medium flex items-center gap-2">
-        <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-400 flex-shrink-0"></i>
-        <span>Please upload an underwater fish pond image in Section 1 before running the analysis.</span>
-      </div>
-    </div>
-
-    <!-- ----------------- RESULTS SECTION (DYNAMIC SCREEN PRESENCE) ----------------- -->
-    <div id="resultsSection" class="hidden space-y-6 pt-2">
-      
-      <!-- Top Title & Pipeline Latency -->
-      <div class="flex items-center justify-between pb-2 border-b border-aqua-500/20">
-        <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2 font-sans">
-          <span>📊</span> Pond Analysis Results
-        </h2>
-        <span id="latencyBadge" class="text-xs font-mono font-bold text-aqua-400 bg-marine-900 border border-aqua-500/30 px-3 py-1 rounded-lg">
-          Latency: 0 ms
-        </span>
-      </div>
-
-      <!-- Status Hero Banner -->
-      <div id="statusBanner" class="rounded-2xl p-5 sm:p-6 border transition-all flex flex-col md:flex-row md:items-center justify-between gap-4 bg-emerald-950/50 border-emerald-500/50 glow-emerald">
-        <div class="flex items-start space-x-4">
-          <div id="statusIconWrap" class="p-3.5 rounded-2xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-            <i data-lucide="shield-check" class="w-8 h-8"></i>
-          </div>
-          <div>
-            <div class="flex items-center space-x-3">
-              <h3 id="statusBannerTitle" class="text-lg sm:text-xl font-extrabold text-white tracking-wide">
-                POND STATUS NORMAL
-              </h3>
-              <span id="statusRiskBadge" class="text-xs px-3 py-1 rounded-full font-mono font-bold bg-emerald-500/30 text-emerald-300 border border-emerald-500/40">
-                RISK SCORE: 0/100
-              </span>
-            </div>
-            <p id="statusBannerSubtitle" class="text-xs sm:text-sm text-slate-300 mt-1.5 leading-relaxed max-w-3xl">
-              All 5 critical aquaculture parameters comply with ICAR / FAO guidelines. Finfish school is swimming normally with zero visible pathology.
-            </p>
-          </div>
-        </div>
-
-        <!-- Hardware Actuators Relay State -->
-        <div class="flex items-center space-x-4 border-t md:border-t-0 md:border-l border-slate-700/60 pt-3 md:pt-0 md:pl-6 text-xs font-mono">
-          <div>
-            <div class="text-[10px] uppercase font-bold text-slate-400">Surface Aerator Relay</div>
-            <div id="aeratorActuatorBadge" class="font-bold text-slate-300 text-sm mt-0.5">STANDBY (ECO)</div>
-          </div>
-          <div class="h-8 w-px bg-slate-800"></div>
-          <div>
-            <div class="text-[10px] uppercase font-bold text-slate-400">Automated Feeder</div>
-            <div id="feederActuatorBadge" class="font-bold text-aqua-400 text-sm mt-0.5">SCHEDULED</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 3 Production Result Cards (Grid Layout) -->
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-
-        <!-- CARD 1: 🐟 1. FISH MONITORING -->
-        <div class="glass-card rounded-2xl p-5 space-y-4 flex flex-col justify-between">
-          <div class="space-y-3">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="glass-card rounded-2xl p-5 space-y-4">
             <div class="flex items-center justify-between pb-3 border-b border-aqua-500/20">
               <div class="flex items-center space-x-2 text-white font-bold text-sm">
                 <i data-lucide="eye" class="w-4 h-4 text-aqua-400"></i>
-                <span>1. Fish Monitoring</span>
+                <span data-i18n="card1_title">1. Fish Monitoring</span>
               </div>
-              <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-aqua-500/10 text-aqua-300 border border-aqua-500/30 font-bold">
-                YOLOv8
-              </span>
+              <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-aqua-500/10 text-aqua-300 border border-aqua-500/30 font-bold">YOLOv8</span>
             </div>
-
-            <!-- Full-Width Annotated Image Preview -->
             <div class="space-y-1.5">
               <div class="w-full rounded-xl overflow-hidden border border-aqua-500/30 bg-marine-950 flex items-center justify-center">
                 <img id="annotatedImage" src="" alt="AI Detection Preview" class="w-full h-auto max-h-[260px] object-cover">
               </div>
-              <p id="annotatedCaption" class="text-[11px] text-slate-400 font-mono italic">
-                AI Vision: 0 fish identified with bounding boxes
-              </p>
+              <p id="annotatedCaption" class="text-[11px] text-slate-400 font-mono italic"></p>
             </div>
-
-            <!-- Population Metrics Grid -->
             <div class="grid grid-cols-2 gap-3 text-xs">
               <div class="p-3 rounded-xl bg-marine-950/70 border border-slate-800">
-                <div class="text-[10px] text-slate-400 uppercase font-semibold">Fish Count</div>
-                <div id="resFishCount" class="text-2xl font-bold font-mono text-white mt-1">0 <span class="text-xs font-normal text-slate-400">fish</span></div>
+                <div data-i18n="lbl_fish_count" class="text-[10px] text-slate-400 uppercase font-semibold">Fish Count</div>
+                <div id="resFishCount" class="text-2xl font-bold font-mono text-white mt-1">0</div>
                 <div id="resFishConf" class="text-[10px] text-aqua-400 font-mono mt-0.5">Mean Conf: 0.0%</div>
               </div>
               <div class="p-3 rounded-xl bg-marine-950/70 border border-slate-800">
-                <div class="text-[10px] text-slate-400 uppercase font-semibold">Estimated Biomass</div>
-                <div id="resBiomass" class="text-2xl font-bold font-mono text-white mt-1">0.00 <span class="text-xs font-normal text-slate-400">kg</span></div>
+                <div data-i18n="lbl_est_biomass" class="text-[10px] text-slate-400 uppercase font-semibold">Estimated Biomass</div>
+                <div id="resBiomass" class="text-2xl font-bold font-mono text-white mt-1">0.00 kg</div>
                 <div class="text-[10px] text-slate-400 font-mono mt-0.5">@ 0.35 kg/fish</div>
               </div>
             </div>
-
-            <!-- Pathology Health Screening Badge -->
             <div class="p-3 rounded-xl bg-marine-950/70 border border-slate-800 space-y-1 text-xs">
               <div class="text-[10px] text-slate-400 uppercase font-semibold flex items-center justify-between">
-                <span>Health Screening</span>
+                <span data-i18n="lbl_health_screen">Health Screening</span>
                 <span id="resDiseaseConf" class="font-mono text-emerald-400 font-bold">92.0%</span>
               </div>
               <div id="resDiseaseClass" class="text-xs font-bold text-emerald-400 flex items-center space-x-1.5">
-                <i data-lucide="shield-check" class="w-4 h-4 flex-shrink-0"></i>
-                <span>Healthy Fish (No external lesions)</span>
+                <span>Healthy Fish</span>
               </div>
-              <p id="resDiseaseNote" class="text-[11px] text-slate-400 leading-relaxed pt-1">
-                Underwater morphology exhibits intact dorsal/caudal fins, clear operculum, and uniform pigmentation.
-              </p>
+              <p id="resDiseaseNote" class="text-[11px] text-slate-400 leading-relaxed pt-1"></p>
             </div>
           </div>
-        </div>
 
-        <!-- CARD 2: 💧 2. WATER QUALITY -->
-        <div class="glass-card rounded-2xl p-5 space-y-4 flex flex-col justify-between">
-          <div class="space-y-3">
+          <div class="glass-card rounded-2xl p-5 space-y-4">
             <div class="flex items-center justify-between pb-3 border-b border-aqua-500/20">
               <div class="flex items-center space-x-2 text-white font-bold text-sm">
                 <i data-lucide="droplet" class="w-4 h-4 text-blue-400"></i>
-                <span>2. Water Quality</span>
+                <span data-i18n="card2_title">2. Water Quality</span>
               </div>
-              <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-500/10 text-blue-300 border border-blue-500/30 font-bold">
-                5 Parameters
-              </span>
+              <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-500/10 text-blue-300 border border-blue-500/30 font-bold">5 Parameters</span>
             </div>
-
-            <!-- Telemetry List with Badges -->
             <div class="space-y-2 text-xs">
-              <div class="flex items-center justify-between p-2.5 rounded-xl bg-marine-950/70 border border-slate-800">
-                <span class="text-slate-400">Dissolved Oxygen</span>
-                <span id="resDO" class="font-mono font-bold text-white">5.5 mg/L (✅ Optimal)</span>
-              </div>
-              <div class="flex items-center justify-between p-2.5 rounded-xl bg-marine-950/70 border border-slate-800">
-                <span class="text-slate-400">Ammonia (TAN)</span>
-                <span id="resAmm" class="font-mono font-bold text-white">0.03 mg/L (✅ Safe)</span>
-              </div>
-              <div class="flex items-center justify-between p-2.5 rounded-xl bg-marine-950/70 border border-slate-800">
-                <span class="text-slate-400">Water Temperature</span>
-                <span id="resTemp" class="font-mono font-bold text-white">29.0 °C (✅ Optimal)</span>
-              </div>
-              <div class="flex items-center justify-between p-2.5 rounded-xl bg-marine-950/70 border border-slate-800">
-                <span class="text-slate-400">pH Level</span>
-                <span id="resPH" class="font-mono font-bold text-white">7.5 (✅ Optimal)</span>
-              </div>
-              <div class="flex items-center justify-between p-2.5 rounded-xl bg-marine-950/70 border border-slate-800">
-                <span class="text-slate-400">Turbidity</span>
-                <span id="resTurb" class="font-mono font-bold text-white">30.0 NTU (✅ Optimal)</span>
-              </div>
+              <div class="flex items-center justify-between p-2.5 rounded-xl bg-marine-950/70 border border-slate-800"><span class="text-slate-400">Dissolved Oxygen</span><span id="resDO" class="font-mono font-bold text-white"></span></div>
+              <div class="flex items-center justify-between p-2.5 rounded-xl bg-marine-950/70 border border-slate-800"><span class="text-slate-400">Ammonia (TAN)</span><span id="resAmm" class="font-mono font-bold text-white"></span></div>
+              <div class="flex items-center justify-between p-2.5 rounded-xl bg-marine-950/70 border border-slate-800"><span class="text-slate-400">Water Temperature</span><span id="resTemp" class="font-mono font-bold text-white"></span></div>
+              <div class="flex items-center justify-between p-2.5 rounded-xl bg-marine-950/70 border border-slate-800"><span class="text-slate-400">pH Level</span><span id="resPH" class="font-mono font-bold text-white"></span></div>
+              <div class="flex items-center justify-between p-2.5 rounded-xl bg-marine-950/70 border border-slate-800"><span class="text-slate-400">Turbidity</span><span id="resTurb" class="font-mono font-bold text-white"></span></div>
             </div>
-
-            <!-- Active Alerts Box -->
             <div class="pt-1">
               <div class="text-[10px] text-slate-400 uppercase font-semibold mb-1.5">Active Parameter Alerts:</div>
-              <div id="alertsContainer" class="space-y-1.5 text-xs">
-                <div class="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 flex items-center space-x-2">
-                  <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400 flex-shrink-0"></i>
-                  <span>All 5 parameters comply with standard ICAR / FAO limits.</span>
-                </div>
-              </div>
+              <div id="alertsContainer" class="space-y-1.5 text-xs"></div>
             </div>
           </div>
-        </div>
 
-        <!-- CARD 3: 💡 3. AI RECOMMENDATIONS -->
-        <div class="glass-card rounded-2xl p-5 space-y-4 flex flex-col justify-between">
-          <div class="space-y-3">
+          <div class="glass-card rounded-2xl p-5 space-y-4">
             <div class="flex items-center justify-between pb-3 border-b border-aqua-500/20">
               <div class="flex items-center space-x-2 text-white font-bold text-sm">
                 <i data-lucide="cpu" class="w-4 h-4 text-purple-400"></i>
-                <span>3. AI Recommendations</span>
+                <span data-i18n="card3_title">3. AI Recommendations</span>
               </div>
-              <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-purple-500/10 text-purple-300 border border-purple-500/30 font-bold">
-                Actuators
-              </span>
+              <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-purple-500/10 text-purple-300 border border-purple-500/30 font-bold">Actuators</span>
             </div>
-
-            <!-- Identified Hazards List -->
             <div id="hazardsArea" class="hidden space-y-1.5 text-xs">
               <div class="text-[10px] text-rose-400 uppercase font-bold">Identified Environmental Hazards:</div>
               <div id="hazardsList" class="space-y-1 font-mono text-rose-300"></div>
             </div>
-
-            <!-- Prioritized Action Checklist -->
             <div class="space-y-1.5 text-xs">
               <div class="text-[10px] text-slate-400 uppercase font-semibold">Recommended Farm Actions:</div>
-              <ul id="remediationList" class="space-y-1.5 text-slate-300">
-                <li class="p-2.5 rounded-xl bg-marine-950/70 border border-slate-800 flex items-start space-x-2">
-                  <i data-lucide="check-circle" class="w-4 h-4 text-aqua-400 flex-shrink-0 mt-0.5"></i>
-                  <span>Maintain scheduled aeration cycle and routine water monitoring.</span>
-                </li>
-              </ul>
+              <ul id="remediationList" class="space-y-1.5 text-slate-300"></ul>
             </div>
-
-            <!-- Daily Feed Prescription Card -->
             <div class="p-3.5 rounded-xl bg-marine-950/80 border border-aqua-500/20 space-y-2 text-xs">
               <div class="flex items-center justify-between">
-                <span class="text-slate-400 font-medium">Daily Feeding Advice:</span>
+                <span data-i18n="lbl_daily_feed" class="text-slate-400 font-medium">Daily Feeding Advice:</span>
                 <span id="feedRateBadge" class="text-[10px] font-mono font-bold text-aqua-400 bg-aqua-400/10 px-2 py-0.5 rounded">2.5% Biomass</span>
               </div>
               <div class="flex items-baseline space-x-2">
-                <span id="feedKgDisplay" class="text-2xl font-extrabold font-mono text-white">0.07</span>
-                <span class="text-xs text-slate-400">kg/day (Split into 2 meals)</span>
+                <span id="feedKgDisplay" class="text-2xl font-extrabold font-mono text-white">0.00</span>
+                <span class="text-xs text-slate-400">kg/day</span>
               </div>
-
-              <!-- Feed Halt Critical Alert Banner -->
               <div id="feedHaltAlert" class="hidden p-2.5 rounded-lg bg-rose-500/20 border border-rose-500/40 text-rose-300 text-xs font-semibold flex items-start space-x-2 animate-pulse">
                 <i data-lucide="alert-octagon" class="w-4 h-4 text-rose-400 flex-shrink-0 mt-0.5"></i>
-                <span id="feedHaltReason">FEEDING HALTED: High ammonia or acute hypoxia suppresses feeding appetite.</span>
+                <span id="feedHaltReason"></span>
               </div>
             </div>
           </div>
         </div>
-
       </div>
-
     </div>
 
-    <!-- ----------------- STANDARDS & REFERENCE ACCORDION ----------------- -->
-    <div class="glass-card rounded-2xl p-4">
-      <details class="group cursor-pointer">
-        <summary class="flex items-center justify-between text-xs sm:text-sm font-bold text-slate-300 group-hover:text-aqua-400 transition-colors">
-          <div class="flex items-center space-x-2.5">
-            <i data-lucide="book-open" class="w-4 h-4 text-aqua-400"></i>
-            <span>Quick Terminology & Parameter Reference Guide (ICAR / FAO Standards)</span>
+    <!-- ================================================================ -->
+    <!-- TAB 2: ANALYTICS, FISH GROWTH PREDICTION & REPORTS               -->
+    <!-- ================================================================ -->
+    <div id="tab-analytics" class="tab-panel hidden space-y-6">
+      <div class="glass-card rounded-2xl p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <h2 data-i18n="analytics_title" class="text-lg font-extrabold text-white">Historical Water Telemetry & Fish Growth Prediction</h2>
+          <p data-i18n="analytics_sub" class="text-xs text-slate-400 mt-0.5">Daily, weekly, and monthly trends plus biological + historical growth projection for the selected pond.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <div class="flex rounded-xl bg-marine-950 border border-slate-800 p-1">
+            <button type="button" data-period="daily" class="period-btn px-3 py-1 rounded-lg bg-aqua-400/20 text-aqua-300 font-bold" data-i18n="btn_daily">Daily</button>
+            <button type="button" data-period="weekly" class="period-btn px-3 py-1 rounded-lg text-slate-400 hover:text-white font-semibold" data-i18n="btn_weekly">Weekly</button>
+            <button type="button" data-period="monthly" class="period-btn px-3 py-1 rounded-lg text-slate-400 hover:text-white font-semibold" data-i18n="btn_monthly">Monthly</button>
           </div>
-          <i data-lucide="chevron-down" class="w-4 h-4 text-slate-500 group-open:rotate-180 transition-transform"></i>
-        </summary>
-        <div class="mt-4 pt-4 border-t border-slate-800 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs text-slate-400 leading-relaxed">
-          <div class="p-3.5 rounded-xl bg-marine-950/50 border border-slate-800 space-y-1">
-            <div class="font-bold text-white flex items-center gap-1.5">
-              <span class="text-aqua-400 font-mono">01.</span> Dissolved Oxygen (DO)
-            </div>
-            <p class="text-[11px] text-slate-400">
-              Crucial for finfish respiration. Safe is $\ge 5.0\text{ mg/L}$. Values below $3.0\text{ mg/L}$ trigger automated aeration and immediate feeding halt to avoid biological oxygen demand (BOD) collapse.
-            </p>
+          <button type="button" id="seedDemoBtn" class="px-3 py-1.5 rounded-xl bg-aqua-400/10 hover:bg-aqua-400/20 border border-aqua-400/30 text-aqua-300 font-semibold transition-all" data-i18n="btn_seed_demo">
+            Populate 14-Day Demo History
+          </button>
+        </div>
+      </div>
+
+      <!-- Water Analytics Chart + Summary -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-8 glass-card rounded-2xl p-5 space-y-3">
+          <div class="flex items-center justify-between pb-2 border-b border-aqua-500/20">
+            <h3 class="text-sm font-bold text-white">Water Quality Historical Trend (DO, Temp, pH, NH₃)</h3>
+            <span id="analyticsCountBadge" class="text-xs font-mono text-aqua-400">0 readings</span>
           </div>
-          <div class="p-3.5 rounded-xl bg-marine-950/50 border border-slate-800 space-y-1">
-            <div class="font-bold text-white flex items-center gap-1.5">
-              <span class="text-rose-400 font-mono">02.</span> Ammonia (TAN / NH₃)
-            </div>
-            <p class="text-[11px] text-slate-400">
-              Toxic excretion product. Safe is $&lt; 0.05\text{ mg/L}$. Values above $0.05\text{ mg/L}$ damage gills. High pH ($&gt; 8.5$) shifts harmless ammonium ($NH_4^+$) into lethal un-ionized ammonia gas ($NH_3$).
-            </p>
-          </div>
-          <div class="p-3.5 rounded-xl bg-marine-950/50 border border-slate-800 space-y-1">
-            <div class="font-bold text-white flex items-center gap-1.5">
-              <span class="text-amber-400 font-mono">03.</span> Compound Hazard Fusion
-            </div>
-            <p class="text-[11px] text-slate-400">
-              Low DO ($&lt; 3.5$) with high ammonia ($&gt; 0.05$) acts synergistically: damaged gills cannot extract depleted oxygen, multiplying fish mortality risk.
-            </p>
+          <div class="h-[300px] w-full">
+            <canvas id="waterHistoryChart"></canvas>
           </div>
         </div>
-      </details>
+
+        <div class="lg:col-span-4 glass-card rounded-2xl p-5 flex flex-col justify-between space-y-4">
+          <div>
+            <h3 data-i18n="reports_title" class="text-sm font-bold text-white pb-2 border-b border-aqua-500/20 mb-3">Downloadable Pond Reports</h3>
+            <div id="analyticsSummaryGrid" class="grid grid-cols-2 gap-2.5 text-xs mb-4">
+              <div class="p-3 rounded-xl bg-marine-950/70 border border-slate-800"><div class="text-slate-400 text-[10px]">Avg DO</div><div id="sumAvgDO" class="font-mono font-bold text-white text-base">--</div></div>
+              <div class="p-3 rounded-xl bg-marine-950/70 border border-slate-800"><div class="text-slate-400 text-[10px]">Avg Temp</div><div id="sumAvgTemp" class="font-mono font-bold text-white text-base">--</div></div>
+              <div class="p-3 rounded-xl bg-marine-950/70 border border-slate-800"><div class="text-slate-400 text-[10px]">Avg Ammonia</div><div id="sumAvgAmm" class="font-mono font-bold text-white text-base">--</div></div>
+              <div class="p-3 rounded-xl bg-marine-950/70 border border-slate-800"><div class="text-slate-400 text-[10px]">Avg pH</div><div id="sumAvgPH" class="font-mono font-bold text-white text-base">--</div></div>
+            </div>
+          </div>
+
+          <div class="space-y-2 text-xs">
+            <button type="button" onclick="downloadReport('pdf')" class="w-full py-2.5 px-4 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-200 font-bold flex items-center justify-center gap-2 transition-all">
+              <i data-lucide="file-text" class="w-4 h-4"></i>
+              <span data-i18n="btn_pdf">Download PDF</span>
+            </button>
+            <button type="button" onclick="downloadReport('xlsx')" class="w-full py-2.5 px-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-200 font-bold flex items-center justify-center gap-2 transition-all">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+              <span data-i18n="btn_excel">Download Excel (.xlsx)</span>
+            </button>
+            <button type="button" onclick="downloadReport('csv')" class="w-full py-2.5 px-4 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-200 font-bold flex items-center justify-center gap-2 transition-all">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              <span data-i18n="btn_csv">Download CSV</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Fish Growth Prediction -->
+      <div class="glass-card rounded-2xl p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-aqua-500/20">
+          <h3 data-i18n="growth_title" class="text-base font-bold text-white">Fish Growth & Harvest Prediction</h3>
+          <span id="growthBasisBadge" class="text-xs font-mono px-2.5 py-0.5 rounded-full bg-aqua-400/10 text-aqua-300 border border-aqua-400/30">Model: Biological TGC</span>
+        </div>
+
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
+          <div class="p-3.5 rounded-xl bg-marine-950/70 border border-slate-800">
+            <div class="text-slate-400 text-[10px] uppercase font-semibold">Current Mean Weight</div>
+            <div id="grCurrentWeight" class="text-xl font-bold font-mono text-white mt-1">-- kg</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-marine-950/70 border border-slate-800">
+            <div class="text-slate-400 text-[10px] uppercase font-semibold">Current Total Biomass</div>
+            <div id="grCurrentBiomass" class="text-xl font-bold font-mono text-aqua-400 mt-1">-- kg</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-marine-950/70 border border-slate-800">
+            <div class="text-slate-400 text-[10px] uppercase font-semibold">Est. Daily Growth</div>
+            <div id="grDailyGain" class="text-xl font-bold font-mono text-emerald-400 mt-1">-- g/day</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-marine-950/70 border border-slate-800">
+            <div class="text-slate-400 text-[10px] uppercase font-semibold">Days to 500g Market Size</div>
+            <div id="grDaysHarvest" class="text-xl font-bold font-mono text-amber-300 mt-1">-- days</div>
+          </div>
+        </div>
+
+        <div class="h-[280px] w-full">
+          <canvas id="growthForecastChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- TAB 3: MULTI-POND MANAGEMENT & AUTOMATIC ALERTS CENTER           -->
+    <!-- ================================================================ -->
+    <div id="tab-ponds" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Ponds List & Add Form -->
+        <div class="lg:col-span-7 glass-card rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between pb-3 border-b border-aqua-500/20">
+            <h2 data-i18n="ponds_title" class="text-base font-bold text-white">Multi-Pond Management</h2>
+            <button type="button" id="toggleNewPondFormBtn" class="px-3 py-1.5 rounded-xl bg-aqua-400/15 hover:bg-aqua-400/25 border border-aqua-400/40 text-aqua-300 text-xs font-bold transition-all" data-i18n="btn_add_pond">
+              + Add New Pond
+            </button>
+          </div>
+
+          <form id="newPondForm" class="hidden p-4 rounded-xl bg-marine-950/80 border border-aqua-500/30 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div>
+              <label class="block text-slate-300 font-semibold mb-1">Pond Name</label>
+              <input type="text" id="newPondName" required placeholder="North Nursery Pond B2" class="w-full px-3 py-2 rounded-lg bg-marine-900 border border-slate-700 text-white">
+            </div>
+            <div>
+              <label class="block text-slate-300 font-semibold mb-1">Fish Species</label>
+              <select id="newPondSpecies" class="w-full px-3 py-2 rounded-lg bg-marine-900 border border-slate-700 text-white">
+                <option value="Rohu (Labeo rohita)">Rohu (Labeo rohita)</option>
+                <option value="Catla (Catla catla)">Catla (Catla catla)</option>
+                <option value="Tilapia (Oreochromis niloticus)">Tilapia (Oreochromis niloticus)</option>
+                <option value="Pangasius (Pangasianodon hypophthalmus)">Pangasius</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-slate-300 font-semibold mb-1">Stocking Count (fish)</label>
+              <input type="number" id="newPondStocking" value="1500" min="10" class="w-full px-3 py-2 rounded-lg bg-marine-900 border border-slate-700 text-white">
+            </div>
+            <div>
+              <label class="block text-slate-300 font-semibold mb-1">Initial Mean Weight (kg)</label>
+              <input type="number" id="newPondWeight" value="0.06" step="0.01" min="0.01" class="w-full px-3 py-2 rounded-lg bg-marine-900 border border-slate-700 text-white">
+            </div>
+            <div>
+              <label class="block text-slate-300 font-semibold mb-1">Location / Sector</label>
+              <input type="text" id="newPondLocation" value="Sector B" class="w-full px-3 py-2 rounded-lg bg-marine-900 border border-slate-700 text-white">
+            </div>
+            <div>
+              <label class="block text-slate-300 font-semibold mb-1">Volume (Liters)</label>
+              <input type="number" id="newPondVolume" value="80000" min="1000" class="w-full px-3 py-2 rounded-lg bg-marine-900 border border-slate-700 text-white">
+            </div>
+            <div class="sm:col-span-2 flex justify-end gap-2 pt-1">
+              <button type="button" id="cancelNewPondBtn" class="px-3 py-1.5 rounded-lg border border-slate-700 text-slate-300">Cancel</button>
+              <button type="submit" class="px-4 py-1.5 rounded-lg bg-aqua-400 text-marine-950 font-bold">Create Pond</button>
+            </div>
+          </form>
+
+          <div id="pondsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+        </div>
+
+        <!-- Automatic Alerts Center -->
+        <div class="lg:col-span-5 glass-card rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between pb-3 border-b border-aqua-500/20">
+            <h2 data-i18n="alerts_title" class="text-base font-bold text-white">Automatic Alerts Center</h2>
+            <select id="alertsFilterSelect" class="bg-marine-950 border border-slate-700 rounded-lg px-2 py-1 text-xs text-slate-300">
+              <option value="">All Statuses</option>
+              <option value="open">Open Only</option>
+              <option value="acknowledged">Acknowledged</option>
+              <option value="resolved">Resolved</option>
+            </select>
+          </div>
+          <div id="alertsCenterList" class="space-y-2.5 max-h-[540px] overflow-y-auto pr-1 text-xs"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- TAB 4: IOT HARDWARE READINESS, SIMULATOR & SECURITY MONITORING   -->
+    <!-- ================================================================ -->
+    <div id="tab-iot" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- ESP32 Device Registry & Simulator -->
+        <div class="lg:col-span-6 glass-card rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between pb-3 border-b border-aqua-500/20">
+            <h2 data-i18n="iot_title" class="text-base font-bold text-white">ESP32 IoT Device Registry & Simulator</h2>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-aqua-400/10 text-aqua-300 border border-aqua-400/30">/api/iot/ingest</span>
+          </div>
+
+          <!-- Register ESP32 Device -->
+          <form id="registerDeviceForm" class="p-3.5 rounded-xl bg-marine-950/70 border border-slate-800 flex flex-col sm:flex-row gap-2 text-xs">
+            <input type="text" id="newDeviceName" required placeholder="ESP32 Pond Node #1" class="flex-1 px-3 py-2 rounded-lg bg-marine-900 border border-slate-700 text-white">
+            <button type="submit" class="px-4 py-2 rounded-lg bg-aqua-400 text-marine-950 font-bold whitespace-nowrap">+ Register ESP32</button>
+          </form>
+
+          <div id="deviceCredsModal" class="hidden p-3.5 rounded-xl bg-emerald-950/60 border border-emerald-500/40 text-xs space-y-1.5 font-mono">
+            <div class="font-bold text-emerald-300">New ESP32 Credentials (Copy Now):</div>
+            <div id="credDeviceId" class="text-white"></div>
+            <div id="credApiKey" class="text-aqua-300 break-all"></div>
+            <div id="credHmac" class="text-slate-300 break-all"></div>
+          </div>
+
+          <div id="iotDevicesList" class="space-y-2 max-h-[220px] overflow-y-auto text-xs"></div>
+
+          <!-- Simulated Sensor Packet Sender -->
+          <div class="pt-3 border-t border-slate-800 space-y-3">
+            <div class="text-xs font-bold text-white">Simulate Live ESP32 Telemetry Packet (Tests Auto-Alerts):</div>
+            <div class="grid grid-cols-5 gap-2 text-xs">
+              <div><label class="text-[10px] text-slate-400">DO</label><input type="number" id="simDO" value="2.4" step="0.1" class="w-full px-2 py-1.5 rounded bg-marine-950 border border-slate-700 text-white font-mono"></div>
+              <div><label class="text-[10px] text-slate-400">NH₃</label><input type="number" id="simAmm" value="0.14" step="0.01" class="w-full px-2 py-1.5 rounded bg-marine-950 border border-slate-700 text-white font-mono"></div>
+              <div><label class="text-[10px] text-slate-400">Temp</label><input type="number" id="simTemp" value="30.5" step="0.5" class="w-full px-2 py-1.5 rounded bg-marine-950 border border-slate-700 text-white font-mono"></div>
+              <div><label class="text-[10px] text-slate-400">pH</label><input type="number" id="simPH" value="8.6" step="0.1" class="w-full px-2 py-1.5 rounded bg-marine-950 border border-slate-700 text-white font-mono"></div>
+              <div><label class="text-[10px] text-slate-400">Turb</label><input type="number" id="simTurb" value="42" step="1" class="w-full px-2 py-1.5 rounded bg-marine-950 border border-slate-700 text-white font-mono"></div>
+            </div>
+            <button type="button" id="sendSimBtn" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition-all">
+              Send Simulated Sensor Packet to Backend
+            </button>
+            <div id="simResultBox" class="hidden p-2.5 rounded-lg text-xs font-mono"></div>
+          </div>
+        </div>
+
+        <!-- Suspicious Activity Monitor -->
+        <div class="lg:col-span-6 glass-card rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between pb-3 border-b border-aqua-500/20">
+            <h2 data-i18n="security_title" class="text-base font-bold text-white">Suspicious Device Activity & Security Monitor</h2>
+            <label class="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
+              <input type="checkbox" id="suspiciousOnlyChk" class="accent-rose-500">
+              <span>Suspicious Only</span>
+            </label>
+          </div>
+          <div id="activityLogsList" class="space-y-2 max-h-[430px] overflow-y-auto text-xs font-mono"></div>
+        </div>
+      </div>
+
+      <!-- Admin User & Role Management -->
+      <div id="adminUsersSection" class="hidden glass-card rounded-2xl p-5 space-y-4">
+        <div class="flex items-center justify-between pb-3 border-b border-aqua-500/20">
+          <h2 data-i18n="users_title" class="text-base font-bold text-white">User & Role Management (Admin)</h2>
+          <span class="text-xs font-mono text-aqua-400">RBAC Enforcement</span>
+        </div>
+        <div id="adminUsersList" class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs"></div>
+      </div>
     </div>
 
   </main>
 
-  <!-- ================= MODERN BALANCED FOOTER ================= -->
+  <!-- FOOTER -->
   <footer class="border-t border-aqua-500/20 bg-marine-950/80 py-4 mt-auto relative z-10">
     <div class="w-full max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400 gap-2 font-mono">
       <div class="flex items-center space-x-2">
@@ -720,10 +892,11 @@
         <span class="text-slate-200 font-bold">AquaPro AI Platform</span>
         <span>· Fourth-Year Major Project [CS-12]</span>
       </div>
-      <div class="text-slate-500">Autonomous Aquaculture Decision Support System | Ready for Client & Examiner Demonstration</div>
+      <div class="text-slate-500">Multi-Pond · IoT-Ready · RBAC Secured · English / తెలుగు</div>
     </div>
   </footer>
 
+  <script src="/i18n.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>

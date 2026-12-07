@@ -105,3 +105,14 @@ YOLO_MODEL_PATH = CHECKPOINTS_DIR / "fish_detector_yolov8n.pt"
 DISEASE_MODEL_PATH = CHECKPOINTS_DIR / "fish_disease_mobilenetv3.pt"
 CONFIDENCE_THRESHOLD_DETECTION = 0.35
 CONFIDENCE_THRESHOLD_DISEASE = 0.60
+
+# Security & Authentication Settings
+JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "aquaculture-ai-dev-secret-change-in-production-2026")
+JWT_ALGORITHM = "HS256"
+ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", 720))
+DEFAULT_ADMIN_USERNAME = os.getenv("DEFAULT_ADMIN_USERNAME", "admin")
+DEFAULT_ADMIN_PASSWORD = os.getenv("DEFAULT_ADMIN_PASSWORD", "Admin@123")
+
+# IoT Telemetry & Anomaly Guardrails
+IOT_RATE_LIMIT_MAX_PER_MIN = int(os.getenv("IOT_RATE_LIMIT_MAX_PER_MIN", 30))
+IOT_MAX_TIMESTAMP_SKEW_SECONDS = int(os.getenv("IOT_MAX_TIMESTAMP_SKEW_SECONDS", 300))

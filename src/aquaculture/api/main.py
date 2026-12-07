@@ -9,7 +9,7 @@ Exposes RESTful endpoints for:
 - Multi-modal decision support
 """
 
-from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Query
+from fastapi import Depends, FastAPI, UploadFile, File, Form, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from typing import Dict, Any, List, Optional
@@ -23,6 +23,7 @@ import base64
 
 from aquaculture.config import APP_ENV, API_HOST, API_PORT, PROJECT_ROOT, SAMPLE_DATA_DIR
 from fastapi.staticfiles import StaticFiles
+from aquaculture.auth.security import get_current_user, require_roles
 from aquaculture.water_quality.validation import validate_single_reading, validate_water_csv
 from aquaculture.water_quality.alerts import evaluate_water_quality_risk
 from aquaculture.water_quality.prediction import forecast_next_reading, train_baseline_forecaster
@@ -34,11 +35,17 @@ from aquaculture.vision.biomass import calculate_pond_biomass, calculate_feed_re
 from aquaculture.decision.rules import generate_smart_decision_support
 from aquaculture.database.db import (
     init_db,
+    get_pond,
     save_water_reading,
     get_recent_water_readings,
     save_vision_analysis,
-    get_recent_vision_analyses
+    get_recent_vision_analyses,
+    save_decision_alert,
 )
+from aquaculture.api.auth_routes import router as auth_router
+from aquaculture.api.pond_routes import router as pond_router
+from aquaculture.api.iot_routes import router as iot_router
+from aquaculture.api.analytics_routes import router as analytics_router
 
 # Initialize database
 init_db()
@@ -56,6 +63,12 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Register modular enterprise routers
+app.include_router(auth_router)
+app.include_router(pond_router)
+app.include_router(iot_router)
+app.include_router(analytics_router)
 
 # Pydantic Schemas
 class WaterReadingInput(BaseModel):
@@ -84,7 +97,10 @@ def health_check():
     }
 
 @app.post("/api/water-quality/validate")
-def validate_water(reading: WaterReadingInput):
+def validate_water(
+    reading: WaterReadingInput,
+    _user: Dict[str, Any] = Depends(require_roles("admin", "operator")),
+):
     res = validate_single_reading(
         temperature=reading.temperature,
         ph=reading.ph,
@@ -110,7 +126,10 @@ def validate_water(reading: WaterReadingInput):
     return res
 
 @app.post("/api/water-quality/risk")
-def get_water_risk(reading: WaterReadingInput):
+def get_water_risk(
+    reading: WaterReadingInput,
+    _user: Dict[str, Any] = Depends(get_current_user),
+):
     return evaluate_water_quality_risk(
         temperature=reading.temperature,
         ph=reading.ph,
@@ -120,7 +139,11 @@ def get_water_risk(reading: WaterReadingInput):
     )
 
 @app.post("/api/fish/detect")
-async def detect_fish(file: UploadFile = File(...), confidence_threshold: float = Form(0.35)):
+async def detect_fish(
+    file: UploadFile = File(...),
+    confidence_threshold: float = Form(0.35),
+    _user: Dict[str, Any] = Depends(require_roles("admin", "operator")),
+):
     contents = await file.read()
     nparr = np.frombuffer(contents, np.uint8)
     img_bgr = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
@@ -141,7 +164,11 @@ async def detect_fish(file: UploadFile = File(...), confidence_threshold: float 
     }
 
 @app.post("/api/fish/classify")
-async def classify_health(file: UploadFile = File(...), confidence_threshold: float = Form(0.60)):
+async def classify_health(
+    file: UploadFile = File(...),
+    confidence_threshold: float = Form(0.60),
+    _user: Dict[str, Any] = Depends(require_roles("admin", "operator")),
+):
     contents = await file.read()
     nparr = np.frombuffer(contents, np.uint8)
     img_bgr = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
@@ -157,7 +184,8 @@ def get_decision_recommendation(
     fish_count: int = 0,
     disease_class: str = "Healthy Fish",
     disease_confidence: float = 0.0,
-    mean_weight_kg: Optional[float] = None
+    mean_weight_kg: Optional[float] = None,
+    _user: Dict[str, Any] = Depends(get_current_user),
 ):
     water_dict = {
         "temperature": reading.temperature,
@@ -179,7 +207,11 @@ def get_decision_recommendation(
     )
 
 @app.get("/api/records/water")
-def get_water_records(pond_id: str = "pond_1", limit: int = 50):
+def get_water_records(
+    pond_id: str = "pond_1",
+    limit: int = 50,
+    _user: Dict[str, Any] = Depends(get_current_user),
+):
     return get_recent_water_readings(pond_id, limit=limit)
 
 @app.get("/api/presets")
@@ -247,7 +279,8 @@ async def analyze_full(
     ammonia: float = Form(0.03),
     turbidity: float = Form(25.0),
     mean_weight_kg: float = Form(0.35),
-    confidence_threshold: float = Form(0.30)
+    confidence_threshold: float = Form(0.30),
+    _user: Dict[str, Any] = Depends(require_roles("admin", "operator")),
 ):
     """
     Unified full-system multi-modal analysis endpoint:
@@ -255,9 +288,13 @@ async def analyze_full(
     - Runs MobileNetV3 disease screening
     - Evaluates 5-parameter water quality risk against ICAR/FAO standards
     - Computes smart advisory, emergency aerator triggers, and feed recommendations
+    - Persists water reading, vision analysis, and automatic alerts scoped to pond_id
     """
     import time
     start_time = time.time()
+
+    if not get_pond(pond_id):
+        raise HTTPException(status_code=404, detail=f"Pond '{pond_id}' not found.")
     
     img_bgr = None
     if file is not None and file.filename:
@@ -332,7 +369,7 @@ async def analyze_full(
         dissolved_oxygen_mg_l=dissolved_oxygen
     )
 
-    # Persist water reading
+    # Persist water reading, vision analysis, and automatic alert if abnormal
     try:
         save_water_reading(
             pond_id=pond_id,
@@ -343,6 +380,27 @@ async def analyze_full(
             turbidity=turbidity,
             source="dashboard_full_analysis"
         )
+        if img_bgr is not None:
+            save_vision_analysis(
+                pond_id=pond_id,
+                fish_count=fish_count,
+                mean_confidence=mean_confidence,
+                disease_class=disease_class,
+                disease_confidence=disease_conf,
+                is_inconclusive=disease_inconclusive,
+                estimated_biomass_kg=est_biomass,
+            )
+        if decision.get("advisory_level") != "OPTIMAL_NORMAL" or wq_risk.get("overall_status") != "OPTIMAL":
+            actions_list = decision.get("prioritized_action_items", [])
+            summary = "; ".join(actions_list[:3]) if actions_list else "Abnormal pond condition detected."
+            save_decision_alert(
+                pond_id=pond_id,
+                advisory_level=decision.get("advisory_level", "ATTENTION_ADVISED"),
+                composite_risk_score=int(decision.get("composite_risk_score", 0)),
+                active_alerts_count=len(wq_risk.get("active_alerts", [])),
+                remediation_summary=summary,
+                alert_source="dashboard_full_analysis",
+            )
     except Exception:
         pass
 
