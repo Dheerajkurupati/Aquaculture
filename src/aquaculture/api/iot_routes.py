@@ -11,6 +11,7 @@ from typing import Any, Dict, Optional
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field
 
+from aquaculture.api.pond_routes import ensure_pond_access
 from aquaculture.auth.security import get_current_user, require_roles
 from aquaculture.config import (
     IOT_MAX_TIMESTAMP_SKEW_SECONDS,
@@ -96,19 +97,26 @@ def _detect_sensor_spoof(pond_id: str, payload: IoTTelemetryPayload) -> Optional
 @router.get("/devices")
 def get_devices(
     pond_id: Optional[str] = Query(None),
-    _user: Dict[str, Any] = Depends(get_current_user),
+    current_user: Dict[str, Any] = Depends(get_current_user),
 ):
-    return {"devices": list_iot_devices(pond_id=pond_id)}
+    if pond_id:
+        ensure_pond_access(pond_id, current_user)
+        return {"devices": list_iot_devices(pond_id=pond_id)}
+    all_devs = list_iot_devices()
+    if current_user["role"] == "admin":
+        return {"devices": all_devs}
+    from aquaculture.database.db import list_ponds
+    owned_ids = {p["pond_id"] for p in list_ponds(owner_user_id=current_user["id"])}
+    return {"devices": [d for d in all_devs if d.get("pond_id") in owned_ids]}
 
 
 @router.post("/devices", status_code=status.HTTP_201_CREATED)
 def register_device(
     payload: DeviceCreateRequest,
-    _user: Dict[str, Any] = Depends(require_roles("admin", "operator")),
+    current_user: Dict[str, Any] = Depends(require_roles("admin", "farmer")),
 ):
     """Registers an ESP32 / IoT sensor node and issues one-time API key + HMAC secret."""
-    if not get_pond(payload.pond_id):
-        raise HTTPException(status_code=404, detail=f"Pond '{payload.pond_id}' not found.")
+    ensure_pond_access(payload.pond_id, current_user)
 
     device_id = payload.device_id or f"esp32_{secrets.token_hex(4)}"
     if get_iot_device(device_id):
@@ -177,9 +185,13 @@ def get_activity_logs(
     device_id: Optional[str] = Query(None),
     suspicious_only: bool = Query(False),
     limit: int = Query(100, ge=1, le=500),
-    _user: Dict[str, Any] = Depends(require_roles("admin", "operator")),
+    current_user: Dict[str, Any] = Depends(require_roles("admin", "farmer")),
 ):
     logs = list_device_activity_logs(device_id=device_id, suspicious_only=suspicious_only, limit=limit)
+    if current_user["role"] != "admin":
+        from aquaculture.database.db import list_ponds
+        owned_ids = {p["pond_id"] for p in list_ponds(owner_user_id=current_user["id"])}
+        logs = [l for l in logs if l.get("pond_id") in owned_ids]
     suspicious_count = sum(1 for item in logs if item.get("is_suspicious"))
     return {"logs": logs, "suspicious_count": suspicious_count}
 
@@ -361,6 +373,7 @@ def ingest_iot_telemetry(
     alert_id = None
     if wq_risk.get("overall_status") != "OPTIMAL":
         summary = "; ".join(wq_risk.get("remediation_actions", [])[:3]) or "Abnormal water telemetry detected."
+        params = ", ".join(a.get("parameter", "Water") for a in wq_risk.get("active_alerts", [])) or "Water Quality"
         alert_id = save_decision_alert(
             pond_id=pond_id,
             advisory_level=wq_risk.get("overall_status", "ATTENTION"),
@@ -368,6 +381,8 @@ def ingest_iot_telemetry(
             active_alerts_count=len(wq_risk.get("active_alerts", [])),
             remediation_summary=summary,
             alert_source=source_tag,
+            affected_parameter=params,
+            risk_level=wq_risk.get("overall_status", "ATTENTION"),
         )
 
     return {
@@ -385,14 +400,13 @@ def ingest_iot_telemetry(
 def simulate_iot_reading(
     payload: SimulateTelemetryRequest,
     request: Request,
-    current_user: Dict[str, Any] = Depends(require_roles("admin", "operator")),
+    current_user: Dict[str, Any] = Depends(require_roles("admin", "farmer")),
 ):
     """
     Simulates an ESP32 telemetry packet from the dashboard using the same validation,
     risk evaluation, and automatic alert pipeline as real hardware.
     """
-    if not get_pond(payload.pond_id):
-        raise HTTPException(status_code=404, detail=f"Pond '{payload.pond_id}' not found.")
+    ensure_pond_access(payload.pond_id, current_user)
 
     client_ip = request.client.host if request.client else "127.0.0.1"
     device_id = payload.device_id or "virtual_esp32_sim"
@@ -426,6 +440,7 @@ def simulate_iot_reading(
     alert_id = None
     if wq_risk.get("overall_status") != "OPTIMAL":
         summary = "; ".join(wq_risk.get("remediation_actions", [])[:3]) or "Abnormal simulated water telemetry."
+        params = ", ".join(a.get("parameter", "Water") for a in wq_risk.get("active_alerts", [])) or "Water Quality"
         alert_id = save_decision_alert(
             pond_id=payload.pond_id,
             advisory_level=wq_risk.get("overall_status", "ATTENTION"),
@@ -433,6 +448,8 @@ def simulate_iot_reading(
             active_alerts_count=len(wq_risk.get("active_alerts", [])),
             remediation_summary=summary,
             alert_source="iot_simulator",
+            affected_parameter=params,
+            risk_level=wq_risk.get("overall_status", "ATTENTION"),
         )
 
     return {

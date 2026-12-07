@@ -58,8 +58,8 @@ def test_health_check_and_frontend_assets():
     assert client.get("/styles.css").status_code == 200
     assert client.get("/i18n.js").status_code == 200
     assert client.get("/app.js").status_code == 200
-    # IoT endpoints are commented out for now
-    assert client.get("/api/iot/devices").status_code == 404
+    # IoT endpoints are enabled and protected by auth
+    assert client.get("/api/iot/devices").status_code == 401
 
 
 def test_two_role_rbac_account_isolation_and_admin_settings():
@@ -169,3 +169,80 @@ def test_multipond_5param_analytics_alerts_growth_and_reports():
         rep = client.get(f"/api/reports/export?pond_id={pond_id}&format={fmt}&period=daily", headers=hdrs)
         assert rep.status_code == 200
         assert len(rep.content) > 100
+
+
+def test_iot_device_auth_hmac_and_suspicious_monitoring():
+    import hashlib
+    import hmac
+    import time
+
+    _, hdrs = _register_farmer()
+    pond_res = client.post(
+        "/api/ponds",
+        headers=hdrs,
+        json={"name": "IoT Test Pond", "species": "Labeo rohita", "area_m2": 1000, "fish_count": 900, "mean_weight_kg": 0.4},
+    )
+    assert pond_res.status_code == 201
+    pond_id = pond_res.json()["pond"]["pond_id"]
+
+    # 1. Register ESP32 device
+    dev_res = client.post(
+        "/api/iot/devices",
+        headers=hdrs,
+        json={"pond_id": pond_id, "name": "ESP32-Pond-Sensor", "device_type": "ESP32_WQ_NODE"},
+    )
+    assert dev_res.status_code == 201
+    dev_data = dev_res.json()
+    dev_id = dev_data["device"]["device_id"]
+    api_key = dev_data["credentials"]["api_key"]
+    hmac_secret = dev_data["credentials"]["hmac_secret"]
+
+    # 2. Valid HMAC-SHA256 telemetry ingest
+    ts = str(int(time.time()))
+    payload = {"temperature": 28.5, "ph": 7.4, "dissolved_oxygen": 5.6, "ammonia": 0.02, "turbidity": 24.0}
+    canonical = f"{dev_id}:{ts}:{payload['temperature']}:{payload['ph']}:{payload['dissolved_oxygen']}:{payload['ammonia']}:{payload['turbidity']}"
+    sig = hmac.new(hmac_secret.encode("utf-8"), canonical.encode("utf-8"), hashlib.sha256).hexdigest()
+
+    ing_ok = client.post(
+        "/api/iot/ingest",
+        headers={"X-Device-ID": dev_id, "X-Device-Key": api_key, "X-Timestamp": ts, "X-Signature": sig},
+        json=payload,
+    )
+    assert ing_ok.status_code == 200
+    assert ing_ok.json()["accepted"] is True
+
+    # 3. Wrong API key -> 401
+    ing_bad_key = client.post(
+        "/api/iot/ingest",
+        headers={"X-Device-ID": dev_id, "X-Device-Key": "wrong_key", "X-Timestamp": ts, "X-Signature": sig},
+        json=payload,
+    )
+    assert ing_bad_key.status_code == 401
+
+    # 4. Out-of-range sensor anomaly spoof -> 422
+    ts2 = str(int(time.time()))
+    spoof = {"temperature": 199.0, "ph": 7.4, "dissolved_oxygen": 5.6, "ammonia": 0.02, "turbidity": 24.0}
+    canon_spoof = f"{dev_id}:{ts2}:{spoof['temperature']}:{spoof['ph']}:{spoof['dissolved_oxygen']}:{spoof['ammonia']}:{spoof['turbidity']}"
+    sig_spoof = hmac.new(hmac_secret.encode("utf-8"), canon_spoof.encode("utf-8"), hashlib.sha256).hexdigest()
+    ing_spoof = client.post(
+        "/api/iot/ingest",
+        headers={"X-Device-ID": dev_id, "X-Device-Key": api_key, "X-Timestamp": ts2, "X-Signature": sig_spoof},
+        json=spoof,
+    )
+    assert ing_spoof.status_code == 422
+
+    # 5. Suspicious activity logs capture both events
+    act = client.get(f"/api/iot/activity?device_id={dev_id}&suspicious_only=true", headers=hdrs)
+    assert act.status_code == 200
+    events = {row["event_type"] for row in act.json()["logs"]}
+    assert "INVALID_API_KEY" in events
+    assert "SENSOR_ANOMALY_SPOOF" in events
+
+    # 6. Software twin simulation endpoint
+    sim = client.post(
+        "/api/iot/simulate",
+        headers=hdrs,
+        json={"pond_id": pond_id, "temperature": 29.0, "ph": 7.5, "dissolved_oxygen": 5.4, "ammonia": 0.02, "turbidity": 25.0},
+    )
+    assert sim.status_code == 200
+    assert sim.json()["simulated"] is True

@@ -44,8 +44,7 @@ from aquaculture.database.db import (
 )
 from aquaculture.api.auth_routes import router as auth_router
 from aquaculture.api.pond_routes import ensure_pond_access, router as pond_router
-# IoT hardware router — uncomment when connecting ESP32 sensors
-# from aquaculture.api.iot_routes import router as iot_router
+from aquaculture.api.iot_routes import router as iot_router
 from aquaculture.api.analytics_routes import router as analytics_router
 
 # Initialize database
@@ -68,7 +67,7 @@ app.add_middleware(
 # Register modular enterprise routers
 app.include_router(auth_router)
 app.include_router(pond_router)
-# app.include_router(iot_router)  # Deferred until hardware integration
+app.include_router(iot_router)
 app.include_router(analytics_router)
 
 # Pydantic Schemas

@@ -30,6 +30,7 @@ document.addEventListener("DOMContentLoaded", () => {
   setupAnalyzeAction();
   setupAnalyticsHandlers();
   setupPondsAndAlertsHandlers();
+  setupIotAndSecurityHandlers();
   setupAdminHandlers();
 
   applyLanguage(currentLang);
@@ -266,6 +267,7 @@ function setupTabNavigation() {
     const activeTab = document.querySelector(".nav-tab-active")?.getAttribute("data-tab");
     if (activeTab === "analytics") loadAnalyticsAndGrowth();
     if (activeTab === "ponds") loadPondsAndAlerts();
+    if (activeTab === "iot") loadIotAndSecurity();
   });
 }
 
@@ -279,6 +281,7 @@ function switchTab(target) {
 
   if (target === "analytics") loadAnalyticsAndGrowth();
   if (target === "ponds") loadPondsAndAlerts();
+  if (target === "iot") loadIotAndSecurity();
   if (target === "admin") loadAdminPanel();
 }
 
@@ -1074,4 +1077,146 @@ async function toggleUserActive(userId, nextState) {
     alert(err.detail || "Status update failed.");
   }
   await loadAdminPanel();
+}
+
+// ----------------- TAB 4: IOT & SECURITY -----------------
+function setupIotAndSecurityHandlers() {
+  document.getElementById("registerDeviceForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!activePondId) {
+      alert("Create or select a pond first before registering an ESP32 node.");
+      return;
+    }
+    const name = document.getElementById("newDeviceName").value.trim();
+    if (!name) return;
+
+    const resp = await apiFetch("/api/iot/devices", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pond_id: activePondId, name, device_type: "ESP32_WQ_NODE" }),
+    });
+    if (resp.ok) {
+      const data = await resp.json();
+      document.getElementById("credDeviceId").textContent = data.device.device_id;
+      document.getElementById("credApiKey").textContent = data.credentials.api_key;
+      document.getElementById("credHmac").textContent = data.credentials.hmac_secret;
+      document.getElementById("deviceCredsModal").classList.remove("hidden");
+      document.getElementById("registerDeviceForm").reset();
+      await loadIotAndSecurity();
+    } else {
+      const err = await resp.json();
+      alert(err.detail || "Device registration failed.");
+    }
+  });
+
+  document.getElementById("sendSimBtn").addEventListener("click", async () => {
+    if (!activePondId) {
+      alert("Create or select a pond first.");
+      return;
+    }
+    const payload = {
+      pond_id: activePondId,
+      dissolved_oxygen: parseFloat(document.getElementById("simDO").value),
+      ammonia: parseFloat(document.getElementById("simAmm").value),
+      temperature: parseFloat(document.getElementById("simTemp").value),
+      ph: parseFloat(document.getElementById("simPH").value),
+      turbidity: parseFloat(document.getElementById("simTurb").value),
+    };
+    const resp = await apiFetch("/api/iot/simulate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const box = document.getElementById("simResultBox");
+    if (resp.ok) {
+      const res = await resp.json();
+      const status = res.water_quality_status || "OPTIMAL";
+      box.className = `text-xs font-mono ${status === "CRITICAL" ? "text-[#ff6b78]" : "text-[#45d0c0]"}`;
+      box.textContent = `Simulated packet ingested · Status: ${status}`;
+      if (status === "CRITICAL" || status === "HIGH" || status === "ATTENTION") playAlertChime();
+      await Promise.all([loadIotAndSecurity(), refreshOpenAlertsBadge()]);
+    } else {
+      const err = await resp.json();
+      box.className = "text-xs font-mono text-[#ff6b78]";
+      box.textContent = err.detail || "Simulation failed.";
+    }
+  });
+
+  document.getElementById("suspiciousOnlyChk").addEventListener("change", () => {
+    loadIotAndSecurity();
+  });
+}
+
+async function loadIotAndSecurity() {
+  if (!authToken) return;
+  const suspiciousOnly = document.getElementById("suspiciousOnlyChk").checked;
+  const [devResp, actResp] = await Promise.all([
+    apiFetch("/api/iot/devices"),
+    apiFetch(`/api/iot/activity?suspicious_only=${suspiciousOnly}`),
+  ]);
+
+  if (devResp.ok) {
+    const { devices } = await devResp.json();
+    const list = document.getElementById("iotDevicesList");
+    list.innerHTML = "";
+    if (!devices.length) {
+      list.innerHTML = `<div class="aqua-subcard p-3 text-[#7590a9]">No ESP32 devices registered yet. Register a node above or use the Software Twin simulator.</div>`;
+    } else {
+      devices.forEach((d) => {
+        const isActive = d.status === "active";
+        const nextStatus = isActive ? "revoked" : "active";
+        const item = document.createElement("div");
+        item.className = "aqua-subcard p-3 flex items-center justify-between gap-2";
+        item.innerHTML = `
+          <div>
+            <div class="font-semibold text-[#e7f2fb]">${d.name} <span class="font-mono text-[10px] text-[#4cc9f0]">(${d.device_id})</span></div>
+            <div class="text-[11px] text-[#7590a9] font-mono">Pond: ${d.pond_id} · Type: ${d.device_type} · Last seen: ${d.last_seen_at ? String(d.last_seen_at).slice(0, 16) : "never"}</div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="px-2 py-0.5 rounded font-mono text-[10px] ${isActive ? "bg-[#45d0c0]/15 text-[#45d0c0]" : "bg-[#ff6b78]/15 text-[#ff6b78]"}">${d.status.toUpperCase()}</span>
+            <button type="button" onclick="toggleDeviceStatus('${d.device_id}', '${nextStatus}')" class="px-2 py-1 rounded border text-[10px] font-semibold ${isActive ? "border-[#ff6b78]/40 text-[#ff6b78]" : "border-[#45d0c0]/40 text-[#45d0c0]"}">
+              ${isActive ? "Revoke" : "Activate"}
+            </button>
+          </div>
+        `;
+        list.appendChild(item);
+      });
+    }
+  }
+
+  if (actResp.ok) {
+    const { logs } = await actResp.json();
+    const logList = document.getElementById("activityLogsList");
+    logList.innerHTML = "";
+    if (!logs.length) {
+      logList.innerHTML = `<div class="aqua-subcard p-3 text-[#7590a9]">No device activity recorded yet.</div>`;
+    } else {
+      logs.slice(0, 30).forEach((l) => {
+        const susp = Number(l.is_suspicious) === 1;
+        const row = document.createElement("div");
+        row.className = `aqua-subcard p-2.5 flex items-start justify-between gap-2 ${susp ? "border-[#ff6b78]/40" : ""}`;
+        row.innerHTML = `
+          <div>
+            <div class="font-mono text-[11px] ${susp ? "text-[#ff6b78] font-semibold" : "text-[#e7f2fb]"}">${l.event_type} · ${l.device_id}</div>
+            <div class="text-[11px] text-[#a8bfd3]">${l.details || ""}</div>
+          </div>
+          <span class="text-[10px] text-[#7590a9] font-mono shrink-0">${String(l.timestamp).slice(11, 19)}</span>
+        `;
+        logList.appendChild(row);
+      });
+    }
+  }
+}
+
+async function toggleDeviceStatus(deviceId, nextStatus) {
+  const resp = await apiFetch(`/api/iot/devices/${deviceId}/status`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ status: nextStatus }),
+  });
+  if (!resp.ok) {
+    const err = await resp.json();
+    alert(err.detail || "Device status update failed.");
+  }
+  await loadIotAndSecurity();
 }
