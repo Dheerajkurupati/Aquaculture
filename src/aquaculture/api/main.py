@@ -19,8 +19,10 @@ import tempfile
 import cv2
 import pandas as pd
 import numpy as np
+import base64
 
-from aquaculture.config import APP_ENV, API_HOST, API_PORT
+from aquaculture.config import APP_ENV, API_HOST, API_PORT, PROJECT_ROOT, SAMPLE_DATA_DIR
+from fastapi.staticfiles import StaticFiles
 from aquaculture.water_quality.validation import validate_single_reading, validate_water_csv
 from aquaculture.water_quality.alerts import evaluate_water_quality_risk
 from aquaculture.water_quality.prediction import forecast_next_reading, train_baseline_forecaster
@@ -179,3 +181,229 @@ def get_decision_recommendation(
 @app.get("/api/records/water")
 def get_water_records(pond_id: str = "pond_1", limit: int = 50):
     return get_recent_water_readings(pond_id, limit=limit)
+
+@app.get("/api/presets")
+def get_presets():
+    """Returns curated preset scenarios for rapid demonstration."""
+    return [
+        {
+            "id": "optimal",
+            "name": "🟢 Optimal Pond (Healthy Fish & Safe Water)",
+            "filename": "pond_fish_group_8.jpg",
+            "image_url": "/sample-images/pond_fish_group_8.jpg",
+            "temperature": 28.5,
+            "ph": 7.4,
+            "dissolved_oxygen": 6.5,
+            "ammonia": 0.02,
+            "turbidity": 25.0,
+            "description": "Safe conditions: Clean water, safe DO (> 6.0 mg/L), trace ammonia (< 0.05 mg/L), healthy active carps."
+        },
+        {
+            "id": "emergency",
+            "name": "🔴 Emergency Risk (Hypoxia & High Ammonia)",
+            "filename": "pond_fish_cluster_25.jpg",
+            "image_url": "/sample-images/pond_fish_cluster_25.jpg",
+            "temperature": 31.0,
+            "ph": 8.7,
+            "dissolved_oxygen": 2.2,
+            "ammonia": 0.18,
+            "turbidity": 55.0,
+            "description": "Critical compound hazard: Low DO (< 3.0 mg/L) + Toxic Ammonia (> 0.05 mg/L). Tests emergency aerator alerts and automated feeding halt."
+        },
+        {
+            "id": "moderate",
+            "name": "🟡 Moderate Density (15 Fish, Low DO)",
+            "filename": "pond_fish_group_15.jpg",
+            "image_url": "/sample-images/pond_fish_group_15.jpg",
+            "temperature": 29.5,
+            "ph": 7.6,
+            "dissolved_oxygen": 3.4,
+            "ammonia": 0.04,
+            "turbidity": 38.0,
+            "description": "Suboptimal warning state: Moderate biomass with borderline dissolved oxygen requiring supplemental aeration."
+        },
+        {
+            "id": "clear",
+            "name": "💧 Low Density Nursery (Clear Water)",
+            "filename": "pond_fish_clear_4.jpg",
+            "image_url": "/sample-images/pond_fish_clear_4.jpg",
+            "temperature": 27.0,
+            "ph": 7.2,
+            "dissolved_oxygen": 5.8,
+            "ammonia": 0.01,
+            "turbidity": 18.0,
+            "description": "Clear nursery pond conditions with excellent visibility and optimal water stability."
+        }
+    ]
+
+@app.post("/api/analyze-full")
+async def analyze_full(
+    file: Optional[UploadFile] = File(None),
+    sample_name: Optional[str] = Form(None),
+    pond_id: str = Form("pond_1"),
+    temperature: float = Form(28.5),
+    ph: float = Form(7.4),
+    dissolved_oxygen: float = Form(5.5),
+    ammonia: float = Form(0.03),
+    turbidity: float = Form(25.0),
+    mean_weight_kg: float = Form(0.35),
+    confidence_threshold: float = Form(0.30)
+):
+    """
+    Unified full-system multi-modal analysis endpoint:
+    - Runs YOLOv8 finfish detection and counting
+    - Runs MobileNetV3 disease screening
+    - Evaluates 5-parameter water quality risk against ICAR/FAO standards
+    - Computes smart advisory, emergency aerator triggers, and feed recommendations
+    """
+    import time
+    start_time = time.time()
+    
+    img_bgr = None
+    if file is not None and file.filename:
+        contents = await file.read()
+        if len(contents) > 0:
+            nparr = np.frombuffer(contents, np.uint8)
+            img_bgr = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
+    elif sample_name:
+        sample_path = PROJECT_ROOT / "data" / "sample" / "fish_images" / sample_name
+        if sample_path.exists():
+            img_bgr = cv2.imread(str(sample_path))
+
+    fish_count = 0
+    mean_confidence = 0.0
+    detections = []
+    img_dims = {"width": 640, "height": 480}
+    disease_class = "Healthy Fish"
+    disease_conf = 0.0
+    disease_inconclusive = False
+    vision_latency = 0.0
+    annotated_image_b64 = None
+
+    if img_bgr is not None:
+        img_dims = {"width": int(img_bgr.shape[1]), "height": int(img_bgr.shape[0])}
+        det_res = detect_fish_in_image(img_bgr, confidence_threshold=confidence_threshold)
+        if "error" not in det_res:
+            fish_count = int(det_res.get("fish_count", 0))
+            mean_confidence = float(det_res.get("mean_confidence", 0.0))
+            detections = det_res.get("detections", [])
+            vision_latency = float(det_res.get("latency_ms", 0.0))
+            if det_res.get("annotated_image_bgr") is not None:
+                _, buf = cv2.imencode(".jpg", det_res["annotated_image_bgr"], [cv2.IMWRITE_JPEG_QUALITY, 90])
+                annotated_image_b64 = f"data:image/jpeg;base64,{base64.b64encode(buf).decode('utf-8')}"
+        
+        disease_res = classify_fish_health(img_bgr, confidence_threshold=0.55)
+        disease_class = disease_res.get("predicted_class", "Healthy Fish")
+        disease_conf = float(disease_res.get("confidence", 0.0))
+        disease_inconclusive = bool(disease_res.get("inconclusive", False))
+
+    est_biomass = round(fish_count * mean_weight_kg, 2)
+
+    water_dict = {
+        "temperature": temperature,
+        "ph": ph,
+        "dissolved_oxygen": dissolved_oxygen,
+        "ammonia": ammonia,
+        "turbidity": turbidity
+    }
+    
+    wq_risk = evaluate_water_quality_risk(
+        temperature=temperature,
+        ph=ph,
+        dissolved_oxygen=dissolved_oxygen,
+        ammonia=ammonia,
+        turbidity=turbidity
+    )
+
+    decision = generate_smart_decision_support(
+        water_readings=water_dict,
+        vision_results={
+            "fish_count": fish_count,
+            "disease_prediction": disease_class,
+            "disease_confidence": disease_conf,
+            "disease_inconclusive": disease_inconclusive
+        },
+        calibrated_mean_weight_kg=mean_weight_kg
+    )
+
+    feed = calculate_feed_recommendation(
+        total_biomass_kg=est_biomass if est_biomass > 0 else 250.0,
+        water_temperature_c=temperature,
+        dissolved_oxygen_mg_l=dissolved_oxygen
+    )
+
+    # Persist water reading
+    try:
+        save_water_reading(
+            pond_id=pond_id,
+            temperature=temperature,
+            ph=ph,
+            dissolved_oxygen=dissolved_oxygen,
+            ammonia=ammonia,
+            turbidity=turbidity,
+            source="dashboard_full_analysis"
+        )
+    except Exception:
+        pass
+
+    total_latency_ms = round((time.time() - start_time) * 1000, 1)
+
+    return {
+        "success": True,
+        "pond_id": pond_id,
+        "vision": {
+            "fish_count": fish_count,
+            "mean_confidence": round(mean_confidence * 100, 1),
+            "detections": detections,
+            "annotated_image_base64": annotated_image_b64,
+            "image_dimensions": img_dims,
+            "latency_ms": vision_latency,
+            "disease_class": disease_class,
+            "disease_confidence": round(disease_conf * 100, 1),
+            "disease_inconclusive": disease_inconclusive,
+            "estimated_biomass_kg": est_biomass,
+            "mean_weight_kg": mean_weight_kg
+        },
+        "water_quality": {
+            "temperature": temperature,
+            "ph": ph,
+            "dissolved_oxygen": dissolved_oxygen,
+            "ammonia": ammonia,
+            "turbidity": turbidity,
+            "risk_score": wq_risk.get("risk_score_points", 0),
+            "overall_status": wq_risk.get("overall_status", "OPTIMAL"),
+            "risk_factors": wq_risk.get("risk_factors", []),
+            "alerts": wq_risk.get("active_alerts", []),
+            "remediation_actions": wq_risk.get("remediation_actions", [])
+        },
+        "decision": {
+            "advisory_level": decision.get("advisory_level", "OPTIMAL_NORMAL"),
+            "banner": decision.get("banner", "✅ POND STATUS NORMAL"),
+            "banner_color": decision.get("banner_color", "#10B981"),
+            "composite_risk_score": decision.get("composite_risk_score", 0),
+            "identified_risk_factors": decision.get("identified_risk_factors", []),
+            "prioritized_actions": decision.get("prioritized_action_items", decision.get("prioritized_actions", [])),
+            "aerator_triggered": bool(dissolved_oxygen < 3.0 or ammonia > 0.05),
+            "explanations": decision.get("scientific_explanations", decision.get("explanations", []))
+        },
+        "feed": {
+            "daily_feed_kg": float(feed.get("suggested_daily_feed_kg", 0.0)),
+            "feeding_rate_percent": float(feed.get("effective_feeding_rate_percent", 0.0)),
+            "feed_halted": bool(feed.get("suggested_daily_feed_kg", 0.0) == 0.0 or any("Halt" in a or "halt" in a for a in feed.get("environmental_adjustments", []))),
+            "environmental_adjustments": feed.get("environmental_adjustments", []),
+            "guidelines": feed.get("feeding_guidelines", [])
+        },
+        "performance": {
+            "total_latency_ms": total_latency_ms
+        }
+    }
+
+# ----------------- STATIC MOUNTS -----------------
+sample_images_dir = PROJECT_ROOT / "data" / "sample" / "fish_images"
+if sample_images_dir.exists():
+    app.mount("/sample-images", StaticFiles(directory=str(sample_images_dir)), name="sample_images")
+
+frontend_dir = PROJECT_ROOT / "frontend"
+if frontend_dir.exists():
+    app.mount("/", StaticFiles(directory=str(frontend_dir), html=True), name="frontend")
+

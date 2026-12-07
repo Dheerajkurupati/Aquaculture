@@ -35,3 +35,4 @@ runs/
 .idea/
 .vscode/
 *.swp
+.playwright-mcp/

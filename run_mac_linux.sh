@@ -43,11 +43,14 @@ pytest tests/ -q
 
 echo ""
 echo "=========================================================="
-echo "  ✅ Verification passed! Launching Farmer Dashboard..."
-echo "  URL: http://localhost:8501"
+echo "  ✅ Verification passed! Launching Production Dashboard..."
+echo "  URL: http://localhost:8000"
 echo "=========================================================="
 echo ""
 
-# 6. Launch Streamlit
-streamlit run dashboard/app.py
+# Open browser in the background
+(sleep 1.5 && (open http://localhost:8000 2>/dev/null || xdg-open http://localhost:8000 2>/dev/null || true)) &
+
+# 6. Launch FastAPI Production Server
+python3 -m uvicorn src.aquaculture.api.main:app --host 0.0.0.0 --port 8000 --reload
 

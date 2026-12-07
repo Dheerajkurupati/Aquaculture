@@ -8,7 +8,7 @@ This project is completely self-contained. It includes the datasets, trained mod
 ## ⚡ Option 1: The One-Click Launch (Easiest)
 
 ### On macOS / Linux:
-1. Open Terminal and navigate into this extracted folder:
+1. Open Terminal and navigate into this folder:
    ```bash
    cd path/to/aquaculture-ai
    ```
@@ -17,11 +17,11 @@ This project is completely self-contained. It includes the datasets, trained mod
    chmod +x run_mac_linux.sh
    ./run_mac_linux.sh
    ```
-*This script will automatically create a virtual environment, install requirements, run 19 tests, and launch the dashboard at **`http://localhost:8501`**.*
+*This script will automatically set up the virtual environment, install requirements, run 22 tests, and launch the production dashboard at **`http://localhost:8000`**.*
 
 ### On Windows:
-1. Double-click **`run_windows.bat`** (or run `run_windows.bat` in Command Prompt / PowerShell).
-*It will automatically set up Python, install packages, and open the dashboard in your browser.*
+Double-click **`run_windows.bat`** (or run `run_windows.bat` in Command Prompt / PowerShell).
+*It will automatically verify packages, run tests, and open the dashboard in your default browser at **`http://localhost:8000`**.*
 
 ---
 
@@ -43,13 +43,13 @@ source .venv/bin/activate
 pip install -r requirements.txt
 pip install -e . --no-deps
 
-# 4. Run the automated test suite (19/19 passing)
+# 4. Run the automated test suite (22/22 passing)
 pytest tests/
 
-# 5. Launch the Farmer Dashboard
-streamlit run dashboard/app.py
+# 5. Launch the Production Dashboard
+python3 -m uvicorn src.aquaculture.api.main:app --host 0.0.0.0 --port 8000 --reload
 ```
-Open **`http://localhost:8501`** in your browser.
+Open **`http://localhost:8000`** in your browser (and API docs at **`http://localhost:8000/docs`**).
 
 ---
 

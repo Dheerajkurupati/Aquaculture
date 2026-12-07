@@ -8,6 +8,9 @@ and application settings.
 from pathlib import Path
 import os
 
+# Ensure Ultralytics writes cache/settings to safe writable directory
+os.environ.setdefault("YOLO_CONFIG_DIR", "/tmp/ultralytics")
+
 # Base paths
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 DATA_DIR = PROJECT_ROOT / "data"

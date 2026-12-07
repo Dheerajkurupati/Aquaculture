@@ -42,11 +42,11 @@ pytest tests/ -q
 
 echo.
 echo ==========================================================
-echo   [SUCCESS] Launching Farmer Dashboard at http://localhost:8501
+echo   [SUCCESS] Launching Production Dashboard at http://localhost:8000
 echo ==========================================================
 echo.
 
-REM 6. Launch Streamlit
-streamlit run dashboard/app.py
+start http://localhost:8000
+python -m uvicorn src.aquaculture.api.main:app --host 0.0.0.0 --port 8000 --reload
 pause
 

@@ -26,7 +26,6 @@ import streamlit as st
 try:
     import cv2
 except ImportError:
-    # Graceful fallback or user instruction
     st.error("⚠️ Virtual environment is not activated. Run: `source .venv/bin/activate` before launching Streamlit.")
     st.stop()
 
@@ -51,7 +50,7 @@ st.set_page_config(
 # Custom styling for high contrast, clean cards
 st.markdown("""
 <style>
-    .block-container { padding-top: 1.5rem; padding-bottom: 2rem; }
+    .block-container { padding-top: 1.2rem; padding-bottom: 2rem; max-width: 1280px; }
     .status-card {
         background: #f8fafc;
         border: 1px solid #e2e8f0;
@@ -61,6 +60,15 @@ st.markdown("""
     }
     .metric-value { font-size: 1.4rem; font-weight: 700; color: #0f172a; }
     .metric-label { font-size: 0.85rem; color: #64748b; font-weight: 500; }
+    .stButton>button {
+        width: 100%;
+        border-radius: 8px;
+        height: 3rem;
+        font-size: 1.05rem;
+        font-weight: 700;
+        margin-top: 8px;
+        margin-bottom: 12px;
+    }
 </style>
 """, unsafe_allow_html=True)
 
@@ -69,73 +77,25 @@ st.title("🐟 AI-Powered Smart Aquaculture Decision Support System")
 st.caption("Automated Fish Monitoring, Water Quality Telemetry & AI Advisory | Fourth-Year Major Project")
 st.divider()
 
-# ----------------- QUICK PRESET SCENARIO SELECTOR -----------------
-st.subheader("📋 Select Test Scenario or Upload Custom Data")
-
-preset_options = {
-    "🟢 Scenario 1: Optimal Pond (Healthy Fish & Safe Water)": {
-        "image": "data/sample/fish_images/pond_fish_group_8.jpg",
-        "temp": 28.5,
-        "ph": 7.4,
-        "turb": 25.0,
-        "do": 6.5,
-        "ammonia": 0.02,
-        "desc": "Normal conditions: Clean water, safe DO, safe ammonia, healthy schooling fish."
-    },
-    "🔴 Scenario 2: Emergency Risk (High Density, Hypoxia & High Ammonia)": {
-        "image": "data/sample/fish_images/pond_fish_cluster_25.jpg",
-        "temp": 31.0,
-        "ph": 8.7,
-        "turb": 55.0,
-        "do": 2.2,
-        "ammonia": 0.18,
-        "desc": "Critical compound hazard: Low DO (< 3.0 mg/L) + Toxic Ammonia (> 0.05 mg/L). Tests emergency aerator alerts and automated feeding halt."
-    },
-    "🟡 Scenario 3: Moderate Density (16 Fish with Low Dissolved Oxygen)": {
-        "image": "data/sample/fish_images/pond_fish_group_15.jpg",
-        "temp": 29.5,
-        "ph": 7.6,
-        "turb": 38.0,
-        "do": 3.4,
-        "ammonia": 0.04,
-        "desc": "Warning state: Borderline hypoxia requiring supplemental aeration."
-    },
-    "📤 Custom Input: Upload Your Own Fish Image & Enter Custom Values": {
-        "image": None,
-        "temp": 29.0,
-        "ph": 7.5,
-        "turb": 30.0,
-        "do": 5.5,
-        "ammonia": 0.03,
-        "desc": "Upload any custom fish image (.jpg/.png) and manually input pond water readings."
-    }
-}
-
-selected_scenario_name = st.selectbox(
-    "Choose a pre-configured test scenario or test custom data:",
-    list(preset_options.keys()),
-    index=0
-)
-scenario = preset_options[selected_scenario_name]
-st.info(f"ℹ️ **Scenario Details:** {scenario['desc']}")
-
-# ----------------- INPUT SECTION -----------------
+# ----------------- INPUT SECTION (CUSTOM USER INPUT ONLY) -----------------
 col_input1, col_input2 = st.columns([1, 1], gap="large")
 
 with col_input1:
     st.subheader("1. Fish Monitoring Input")
-    uploaded_file = None
+    st.caption("Upload your custom underwater pond image to run fish detection & counting:")
+
+    uploaded_file = st.file_uploader(
+        "Upload Fish Pond Image",
+        type=["jpg", "jpeg", "png", "webp"],
+        help="Upload an underwater pond photo of carps or tilapia."
+    )
     img_to_process = None
 
-    if scenario["image"] is None:
-        uploaded_file = st.file_uploader("Upload Fish Pond Image", type=["jpg", "jpeg", "png"])
-        if uploaded_file is not None:
-            img_to_process = Image.open(uploaded_file)
+    if uploaded_file is not None:
+        img_to_process = Image.open(uploaded_file)
+        st.image(img_to_process, caption="Uploaded Fish Image Preview", width="stretch")
     else:
-        sample_path = Path(scenario["image"])
-        if sample_path.exists():
-            img_to_process = str(sample_path)
-            st.image(str(sample_path), caption=f"Selected Dataset Image: {sample_path.name}", width=340)
+        st.info("ℹ️ Please upload a fish pond image (.jpg or .png) above to run fish detection and counting.")
 
 with col_input2:
     st.subheader("2. Water Quality Telemetry (5 Parameters)")
@@ -145,7 +105,9 @@ with col_input2:
     with w1:
         in_do = st.number_input(
             "Dissolved Oxygen (mg/L)",
-            value=scenario["do"],
+            min_value=0.5,
+            max_value=14.0,
+            value=5.5,
             step=0.1,
             help="Measures dissolved oxygen in pond water for fish respiration.\n• Optimal: 5.0 - 8.0 mg/L\n• Warning: 3.0 - 5.0 mg/L\n• Critical Hypoxia: < 3.0 mg/L (Triggers feeding halt)"
         )
@@ -153,7 +115,9 @@ with col_input2:
 
         in_temp = st.number_input(
             "Water Temperature (°C)",
-            value=scenario["temp"],
+            min_value=15.0,
+            max_value=40.0,
+            value=29.0,
             step=0.5,
             help="Controls fish appetite, metabolic rate, and oxygen retention (warmer water holds less oxygen).\n• Optimal: 25.0 - 32.0 °C\n• Suboptimal: < 20.0 °C or > 34.0 °C"
         )
@@ -161,7 +125,9 @@ with col_input2:
 
         in_turb = st.number_input(
             "Turbidity (NTU)",
-            value=scenario["turb"],
+            min_value=5.0,
+            max_value=150.0,
+            value=30.0,
             step=1.0,
             help="Measures suspended mud and algae cloudiness.\n• Optimal: 15 - 45 NTU\n• > 50 NTU: Blocks sunlight and clogs fish gills."
         )
@@ -170,7 +136,9 @@ with col_input2:
     with w2:
         in_amm = st.number_input(
             "Ammonia (mg/L)",
-            value=scenario["ammonia"],
+            min_value=0.00,
+            max_value=0.50,
+            value=0.03,
             step=0.01,
             help="Toxic chemical waste from fish urine and rotting feed.\n• Safe: < 0.05 mg/L\n• Toxic High: > 0.05 mg/L (Burns fish gills and damages organs)"
         )
@@ -178,76 +146,101 @@ with col_input2:
 
         in_ph = st.number_input(
             "pH Level",
-            value=scenario["ph"],
+            min_value=4.0,
+            max_value=11.0,
+            value=7.5,
             step=0.1,
             help="Measures acidity/alkalinity.\n• Safe: 6.5 - 8.5\n• High pH (> 8.5) rapidly converts ammonium into deadly un-ionized ammonia gas."
         )
         st.caption("🟢 Safe: $6.5 - 8.5$ *(High pH > 8.5 multiplies ammonia toxicity)*")
 
-    with st.expander("📖 Quick Terminology & Parameter Reference Guide"):
-        st.markdown("""
-        * **Dissolved Oxygen (DO):** Oxygen in water available for fish respiration. $< 3.0\\text{ mg/L}$ causes acute hypoxia (suffocation) and automatically halts daily feeding.
-        * **Ammonia ($NH_3$):** Toxic byproduct of fish excretion and decomposed feed. Values $> 0.05\\text{ mg/L}$ burn gills.
-        * **Compound Risk (Low DO + High Ammonia):** High ammonia damages gills while low oxygen starves gills, multiplying mortality risk.
-        * **pH Level:** Regulates water chemistry. Above $8.5$, non-toxic ammonium converts into lethal toxic ammonia.
-        * **Temperature:** Dictates fish metabolism and feeding rate. Extreme temperatures ($< 20^\\circ\\text{C}$ or $> 34^\\circ\\text{C}$) reduce feeding.
-        * **Turbidity:** Suspended particles; excessively murky water ($> 50\\text{ NTU}$) blocks algae photosynthesis and clogs gills.
-        """)
-
 st.divider()
 
-# ----------------- RUN ANALYSIS -----------------
+# ----------------- RUN ANALYSIS (TRIGGER ONLY ON BUTTON CLICK) -----------------
 run_button = st.button("🚀 Analyze Pond & Generate AI Recommendations", type="primary")
 
-if (run_button or img_to_process is not None) and img_to_process is not None:
-    with st.spinner("Analyzing fish image and water readings..."):
-        # 1. Vision: Detection & Counting
-        det_result = detect_fish_in_image(img_to_process, confidence_threshold=0.30)
-        fish_count = det_result.get("fish_count", 0)
+if "results" not in st.session_state:
+    st.session_state["results"] = None
 
-        # 2. Vision: Health & Disease Screening
-        disease_result = classify_fish_health(img_to_process, confidence_threshold=0.55)
-        disease_class = disease_result.get("predicted_class", "Healthy Fish")
-        disease_conf = disease_result.get("confidence", 0.0)
+if run_button:
+    if img_to_process is None:
+        st.warning("⚠️ Please upload a fish pond image in Section 1 before running the analysis.")
+    else:
+        with st.spinner("Analyzing fish image and water readings with YOLOv8n & Decision Engine..."):
+            # 1. Vision: Detection & Counting
+            det_result = detect_fish_in_image(img_to_process, confidence_threshold=0.30)
+            fish_count = det_result.get("fish_count", 0)
 
-        # Biomass estimation: Fish count * standard harvest weight (0.35 kg/fish)
-        est_biomass = round(fish_count * 0.35, 1)
+            # 2. Vision: Health & Disease Screening
+            disease_result = classify_fish_health(img_to_process, confidence_threshold=0.55)
+            disease_class = disease_result.get("predicted_class", "Healthy Fish")
+            disease_conf = disease_result.get("confidence", 0.0)
 
-        # 3. Water Quality Risk Evaluation
-        water_dict = {
-            "temperature": in_temp,
-            "ph": in_ph,
-            "dissolved_oxygen": in_do,
-            "ammonia": in_amm,
-            "turbidity": in_turb
-        }
-        wq_result = evaluate_water_quality_risk(
-            temperature=in_temp,
-            ph=in_ph,
-            dissolved_oxygen=in_do,
-            ammonia=in_amm,
-            turbidity=in_turb
-        )
+            # Biomass estimation: Fish count * standard harvest weight (0.35 kg/fish)
+            est_biomass = round(fish_count * 0.35, 1)
 
-        # 4. Smart Decision Evaluation
-        decision = generate_smart_decision_support(
-            water_readings=water_dict,
-            vision_results={
+            # 3. Water Quality Risk Evaluation
+            water_dict = {
+                "temperature": in_temp,
+                "ph": in_ph,
+                "dissolved_oxygen": in_do,
+                "ammonia": in_amm,
+                "turbidity": in_turb
+            }
+            wq_result = evaluate_water_quality_risk(
+                temperature=in_temp,
+                ph=in_ph,
+                dissolved_oxygen=in_do,
+                ammonia=in_amm,
+                turbidity=in_turb
+            )
+
+            # 4. Smart Decision Evaluation
+            decision = generate_smart_decision_support(
+                water_readings=water_dict,
+                vision_results={
+                    "fish_count": fish_count,
+                    "disease_prediction": disease_class,
+                    "disease_confidence": disease_conf
+                },
+                calibrated_mean_weight_kg=0.35
+            )
+
+            # 5. Daily Feeding Advice
+            feed = calculate_feed_recommendation(
+                total_biomass_kg=est_biomass if est_biomass > 0 else 250.0,
+                water_temperature_c=in_temp,
+                dissolved_oxygen_mg_l=in_do
+            )
+
+            st.session_state["results"] = {
+                "det_result": det_result,
                 "fish_count": fish_count,
-                "disease_prediction": disease_class,
-                "disease_confidence": disease_conf
-            },
-            calibrated_mean_weight_kg=0.35
-        )
+                "disease_class": disease_class,
+                "disease_conf": disease_conf,
+                "est_biomass": est_biomass,
+                "wq_result": wq_result,
+                "decision": decision,
+                "feed": feed,
+                "in_do": in_do,
+                "in_amm": in_amm,
+                "in_temp": in_temp,
+                "in_ph": in_ph,
+                "in_turb": in_turb
+            }
 
-        # 5. Daily Feeding Advice
-        feed = calculate_feed_recommendation(
-            total_biomass_kg=est_biomass if est_biomass > 0 else 250.0,
-            water_temperature_c=in_temp,
-            dissolved_oxygen_mg_l=in_do
-        )
+# ----------------- RESULTS PRESENTATION (3 CARDS) -----------------
+if st.session_state["results"] is not None:
+    res = st.session_state["results"]
+    decision = res["decision"]
+    det_result = res["det_result"]
+    fish_count = res["fish_count"]
+    disease_class = res["disease_class"]
+    disease_conf = res["disease_conf"]
+    est_biomass = res["est_biomass"]
+    wq_result = res["wq_result"]
+    feed = res["feed"]
 
-    # ----------------- RESULTS PRESENTATION (3 CARDS) -----------------
     st.subheader("📊 Pond Analysis Results")
 
     # Banner
@@ -268,11 +261,12 @@ if (run_button or img_to_process is not None) and img_to_process is not None:
         if det_result.get("annotated_image_bgr") is not None:
             st.image(
                 cv2.cvtColor(det_result["annotated_image_bgr"], cv2.COLOR_BGR2RGB),
-                caption=f"AI Vision: {fish_count} fish identified with bounding boxes"
+                caption=f"AI Vision: {fish_count} fish identified with bounding boxes ({det_result.get('latency_ms', 8.3):.1f} ms)",
+                width="stretch"
             )
         
         st.markdown(f"**Fish Count:** `{fish_count} fish`")
-        st.markdown(f"**Estimated Biomass:** `{est_biomass} kg`")
+        st.markdown(f"**Estimated Biomass:** `{est_biomass} kg` *(based on 0.35 kg/fish)*")
         if disease_class != "Healthy Fish":
             st.markdown(f"**Health Screening:** ⚠️ *{disease_class}* (Conf: {disease_conf:.2f})")
         else:
@@ -282,17 +276,17 @@ if (run_button or img_to_process is not None) and img_to_process is not None:
     with col_out2:
         st.markdown("### 💧 2. Water Quality")
         
-        do_badge = "🚨 Critical Low" if in_do < 3.0 else ("⚠️ Low" if in_do < 5.0 else "✅ Optimal")
-        amm_badge = "🚨 Toxic High" if in_amm > 0.05 else "✅ Safe"
-        temp_badge = "✅ Optimal" if 25.0 <= in_temp <= 32.0 else "⚠️ Suboptimal"
-        ph_badge = "✅ Optimal" if 6.5 <= in_ph <= 8.5 else "⚠️ Suboptimal"
-        turb_badge = "✅ Optimal" if 15.0 <= in_turb <= 45.0 else "⚠️ Suboptimal"
+        do_badge = "🚨 Critical Low" if res["in_do"] < 3.0 else ("⚠️ Low" if res["in_do"] < 5.0 else "✅ Optimal")
+        amm_badge = "🚨 Toxic High" if res["in_amm"] > 0.05 else "✅ Safe"
+        temp_badge = "✅ Optimal" if 25.0 <= res["in_temp"] <= 32.0 else "⚠️ Suboptimal"
+        ph_badge = "✅ Optimal" if 6.5 <= res["in_ph"] <= 8.5 else "⚠️ Suboptimal"
+        turb_badge = "✅ Optimal" if 15.0 <= res["in_turb"] <= 45.0 else "⚠️ Suboptimal"
 
-        st.write(f"• **Dissolved Oxygen:** {in_do} mg/L ({do_badge})")
-        st.write(f"• **Ammonia:** {in_amm} mg/L ({amm_badge})")
-        st.write(f"• **Temperature:** {in_temp} °C ({temp_badge})")
-        st.write(f"• **pH Level:** {in_ph} ({ph_badge})")
-        st.write(f"• **Turbidity:** {in_turb} NTU ({turb_badge})")
+        st.write(f"• **Dissolved Oxygen:** {res['in_do']} mg/L ({do_badge})")
+        st.write(f"• **Ammonia:** {res['in_amm']} mg/L ({amm_badge})")
+        st.write(f"• **Temperature:** {res['in_temp']} °C ({temp_badge})")
+        st.write(f"• **pH Level:** {res['in_ph']} ({ph_badge})")
+        st.write(f"• **Turbidity:** {res['in_turb']} NTU ({turb_badge})")
 
         st.markdown("---")
         st.markdown("**Active Parameter Alerts:**")
@@ -321,5 +315,17 @@ if (run_button or img_to_process is not None) and img_to_process is not None:
             for adj in feed["environmental_adjustments"]:
                 st.error(f"🛑 {adj}")
 
+# ----------------- DESCRIPTIONS & REFERENCE AT THE END -----------------
+st.markdown("<div style='height: 16px;'></div>", unsafe_allow_html=True)
+with st.expander("📖 Quick Terminology & Parameter Reference Guide (ICAR / FAO Standards)"):
+    st.markdown(r"""
+    * **Dissolved Oxygen (DO):** Oxygen in water available for fish respiration. Safe is $\ge 5.0\\text{ mg/L}$. Values below $3.0\\text{ mg/L}$ cause acute hypoxia (suffocation) and automatically halt daily feeding to prevent biological oxygen demand (BOD) collapse.
+    * **Ammonia ($NH_3$ / TAN):** Toxic byproduct of fish excretion and decomposed feed. Values $> 0.05\\text{ mg/L}$ burn gills and cause organ damage.
+    * **Compound Risk (Low DO + High Ammonia):** High ammonia damages gills while low oxygen starves gills, multiplying fish mortality risk.
+    * **pH Level:** Regulates water chemistry. Safe range is $6.5 - 8.5$. Values above $8.5$ rapidly convert harmless ammonium into lethal un-ionized ammonia gas.
+    * **Temperature:** Dictates fish metabolism and feeding rate. Optimal is $25.0 - 32.0^\\circ\\text{C}$. Extreme cold or heat reduces feeding appetite.
+    * **Turbidity:** Suspended particles; excessively murky water ($> 50\\text{ NTU}$) blocks algae photosynthesis and clogs gills.
+    """)
+
 st.divider()
-st.caption("AI-Powered Smart Aquaculture Decision Support System | Ready for Client & Examiner Demonstration")
+st.caption("AI-Powered Smart Aquaculture Decision Support System | Fourth-Year Major Project [CS-12]")
