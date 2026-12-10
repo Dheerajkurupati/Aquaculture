@@ -10,8 +10,7 @@ let activePondId = localStorage.getItem("aquapro_pond") || "";
 let currentLang = localStorage.getItem("aquapro_lang") || "en";
 let soundEnabled = localStorage.getItem("aquapro_sound") !== "false";
 let currentPeriod = "daily";
-let waterChartInstance = null;
-let turbidityChartInstance = null;
+let paramChartInstances = {};
 let growthChartInstance = null;
 let lastAnalysisPayload = null;
 let lastAnalysisInputs = null;
@@ -720,50 +719,62 @@ function renderWaterCharts(data) {
   if (total === 0) return;
 
   const labels = data.series.map((p) => p.bucket);
-  const ctx = document.getElementById("waterHistoryChart").getContext("2d");
-  if (waterChartInstance) waterChartInstance.destroy();
-  waterChartInstance = new Chart(ctx, {
-    type: "line",
-    data: {
-      labels,
-      datasets: [
-        { label: "Dissolved Oxygen (mg/L)", data: data.series.map((p) => p.avg_do), borderColor: "#4cc9f0", backgroundColor: "rgba(76,201,240,0.1)", tension: 0.3 },
-        { label: "Temperature (°C)", data: data.series.map((p) => p.avg_temperature), borderColor: "#f2b45a", tension: 0.3 },
-        { label: "pH", data: data.series.map((p) => p.avg_ph), borderColor: "#45d0c0", tension: 0.3 },
-        { label: "Ammonia x10 (mg/L)", data: data.series.map((p) => (p.avg_ammonia != null ? +(p.avg_ammonia * 10).toFixed(2) : null)), borderColor: "#ff6b78", tension: 0.3 },
-      ],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: { legend: { labels: { color: "#a8bfd3" } } },
-      scales: {
-        x: { ticks: { color: "#7590a9" }, grid: { color: "rgba(150,205,240,0.08)" } },
-        y: { ticks: { color: "#7590a9" }, grid: { color: "rgba(150,205,240,0.08)" } },
-      },
-    },
-  });
+  const renderParamChart = (canvasId, title, values, color, safeLine, suggestedMin, suggestedMax, chartType = "line") => {
+    const ctx = document.getElementById(canvasId).getContext("2d");
+    if (paramChartInstances[canvasId]) paramChartInstances[canvasId].destroy();
 
-  const tCtx = document.getElementById("turbidityHistoryChart").getContext("2d");
-  if (turbidityChartInstance) turbidityChartInstance.destroy();
-  turbidityChartInstance = new Chart(tCtx, {
-    type: "bar",
-    data: {
-      labels,
-      datasets: [
-        { label: "Turbidity (NTU)", data: data.series.map((p) => p.avg_turbidity), backgroundColor: "rgba(76, 201, 240, 0.35)", borderColor: "#4cc9f0", borderWidth: 1 },
-      ],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: { legend: { labels: { color: "#a8bfd3" } } },
-      scales: {
-        x: { ticks: { color: "#7590a9" }, grid: { color: "rgba(150,205,240,0.08)" } },
-        y: { ticks: { color: "#7590a9" }, grid: { color: "rgba(150,205,240,0.08)" } },
+    const datasets = [
+      {
+        label: title,
+        data: values,
+        borderColor: color,
+        backgroundColor: chartType === "bar" ? "rgba(76, 201, 240, 0.35)" : `${color}22`,
+        borderWidth: 2,
+        pointRadius: 3.5,
+        pointHoverRadius: 5,
+        fill: chartType === "line",
+        tension: 0.25,
       },
-    },
-  });
+    ];
+    if (safeLine !== null) {
+      datasets.push({
+        label: `Safe Limit (${safeLine.label})`,
+        data: labels.map(() => safeLine.value),
+        borderColor: "rgba(255, 107, 120, 0.75)",
+        borderDash: [5, 5],
+        borderWidth: 1.5,
+        pointRadius: 0,
+        fill: false,
+      });
+    }
+
+    paramChartInstances[canvasId] = new Chart(ctx, {
+      type: chartType,
+      data: { labels, datasets },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: true, labels: { color: "#a8bfd3", boxWidth: 12, font: { size: 10 } } },
+        },
+        scales: {
+          x: { ticks: { color: "#7590a9", font: { size: 10 } }, grid: { color: "rgba(150,205,240,0.08)" } },
+          y: {
+            suggestedMin,
+            suggestedMax,
+            ticks: { color: "#7590a9", font: { size: 10 } },
+            grid: { color: "rgba(150,205,240,0.08)" },
+          },
+        },
+      },
+    });
+  };
+
+  renderParamChart("chartDO", "Dissolved Oxygen (mg/L)", data.series.map((p) => p.avg_do), "#4cc9f0", { value: 5.0, label: "5.0 min" }, 2, 9);
+  renderParamChart("chartAmm", "Ammonia (mg/L)", data.series.map((p) => p.avg_ammonia), "#ff6b78", { value: 0.05, label: "0.05 max" }, 0, 0.12);
+  renderParamChart("chartTemp", "Temperature (°C)", data.series.map((p) => p.avg_temperature), "#f2b45a", { value: 32.0, label: "32 max" }, 22, 35);
+  renderParamChart("chartPH", "pH", data.series.map((p) => p.avg_ph), "#45d0c0", { value: 8.5, label: "8.5 max" }, 6.0, 9.2);
+  renderParamChart("chartTurb", "Turbidity (NTU)", data.series.map((p) => p.avg_turbidity), "#4cc9f0", { value: 45, label: "45 max" }, 0, 70, "bar");
 }
 
 function renderGrowthChart(g) {

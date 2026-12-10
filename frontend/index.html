@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,7 +9,9 @@
   <!-- Calm Specialist Typography from main: Sora, Manrope & IBM Plex Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700&family=Sora:wght@600;700&display=swap" rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700&family=Sora:wght@600;700&display=swap"
+    rel="stylesheet">
 
   <!-- Tailwind CSS (for responsive grid/spacing utilities) + Chart.js + Lucide -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -49,6 +52,7 @@
       color: var(--ink);
       font-family: var(--f-body);
     }
+
     .aqua-card {
       background: var(--panel);
       backdrop-filter: blur(18px);
@@ -58,45 +62,62 @@
       box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.45);
       transition: border-color 0.25s var(--ease), transform 0.25s var(--ease), box-shadow 0.25s var(--ease);
     }
+
     .aqua-card:hover {
       border-color: var(--line-2);
       box-shadow: 0 14px 36px -12px rgba(76, 201, 240, 0.12);
     }
+
     .aqua-subcard {
       background: var(--panel-2);
       border: 1px solid var(--line);
       border-radius: 10px;
       transition: border-color 0.2s var(--ease), background 0.2s var(--ease);
     }
+
     .aqua-subcard:hover {
       border-color: var(--line-2);
     }
+
     @keyframes tabFadeIn {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
     }
+
     .tab-panel:not(.hidden) {
       animation: tabFadeIn 0.28s var(--ease);
     }
+
     .nav-tab {
       color: var(--ink-2);
       border: 1px solid transparent;
       border-radius: 8px;
-      padding: 6px 12px;
-      font-size: 0.82rem;
+      padding: 6px 10px;
+      font-size: 0.78rem;
       font-weight: 600;
       white-space: nowrap;
+      flex-shrink: 0;
       transition: color 0.2s, background 0.2s, border-color 0.2s;
     }
+
     .nav-tab:hover {
       color: var(--ink);
       background: rgba(255, 255, 255, 0.04);
     }
+
     .nav-tab-active {
       color: var(--accent);
       background: var(--accent-soft);
       border-color: rgba(76, 201, 240, 0.35);
     }
+
     input[type=range] {
       -webkit-appearance: none;
       width: 100%;
@@ -105,6 +126,7 @@
       background: rgba(150, 205, 240, 0.16);
       outline: none;
     }
+
     input[type=range]::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
@@ -117,53 +139,70 @@
       box-shadow: 0 0 0 3px rgba(76, 201, 240, 0.2);
       transition: transform 0.15s ease;
     }
+
     input[type=range]::-webkit-slider-thumb:hover {
       transform: scale(1.15);
     }
   </style>
 </head>
+
 <body class="min-h-screen flex flex-col justify-between selection:bg-[#4cc9f0] selection:text-[#04121f]">
 
   <!-- Quiet Underwater Canvas from main -->
   <canvas id="pond"></canvas>
 
   <!-- Alert Toast Notification -->
-  <div id="alertToast" class="fixed bottom-5 right-5 z-[90] hidden max-w-sm p-4 rounded-xl bg-[#071a2c] border border-[#ff6b78]/60 shadow-2xl text-xs space-y-1">
+  <div id="alertToast"
+    class="fixed bottom-5 right-5 z-[90] hidden max-w-sm p-4 rounded-xl bg-[#071a2c] border border-[#ff6b78]/60 shadow-2xl text-xs space-y-1">
     <div class="font-bold text-[#ff6b78] flex items-center justify-between gap-3">
       <span id="alertToastTitle">Alert Triggered</span>
-      <button type="button" onclick="document.getElementById('alertToast').classList.add('hidden')" class="text-[#a8bfd3] hover:text-white">✕</button>
+      <button type="button" onclick="document.getElementById('alertToast').classList.add('hidden')"
+        class="text-[#a8bfd3] hover:text-white">✕</button>
     </div>
     <p id="alertToastBody" class="text-[#e7f2fb]"></p>
   </div>
 
   <!-- ================= AUTHENTICATION MODAL (LOGIN / REGISTER) ================= -->
-  <div id="authOverlay" class="fixed inset-0 z-[100] bg-[#04121f]/95 backdrop-blur-md flex items-center justify-center p-4 hidden">
+  <div id="authOverlay"
+    class="fixed inset-0 z-[100] bg-[#04121f]/95 backdrop-blur-md flex items-center justify-center p-4 hidden">
     <div class="aqua-card max-w-md w-full p-7 space-y-5">
       <div class="text-center space-y-1.5">
-        <div class="w-12 h-12 mx-auto rounded-xl bg-[#4cc9f0]/15 border border-[#4cc9f0]/30 flex items-center justify-center text-[#4cc9f0]">
+        <div
+          class="w-12 h-12 mx-auto rounded-xl bg-[#4cc9f0]/15 border border-[#4cc9f0]/30 flex items-center justify-center text-[#4cc9f0]">
           <i data-lucide="shield-check" class="w-6 h-6"></i>
         </div>
         <h2 data-i18n="auth_title" class="font-display text-xl font-bold text-[#e7f2fb]">Secure Aquaculture Access</h2>
-        <p data-i18n="auth_subtitle" class="text-xs text-[#a8bfd3]">Sign in or register to manage your ponds, water readings, fish images, and reports.</p>
+        <p data-i18n="auth_subtitle" class="text-xs text-[#a8bfd3]">Sign in or register to manage your ponds, water
+          readings, fish images, and reports.</p>
       </div>
 
       <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[#04121f] border border-[#96cdf0]/15 text-xs font-semibold">
-        <button type="button" id="authTabLogin" class="py-2 rounded-lg bg-[#4cc9f0]/15 text-[#4cc9f0] border border-[#4cc9f0]/30" data-i18n="auth_login_tab">Sign In</button>
-        <button type="button" id="authTabRegister" class="py-2 rounded-lg text-[#a8bfd3] hover:text-white" data-i18n="auth_register_tab">Register</button>
+        <button type="button" id="authTabLogin"
+          class="py-2 rounded-lg bg-[#4cc9f0]/15 text-[#4cc9f0] border border-[#4cc9f0]/30"
+          data-i18n="auth_login_tab">Sign In</button>
+        <button type="button" id="authTabRegister" class="py-2 rounded-lg text-[#a8bfd3] hover:text-white"
+          data-i18n="auth_register_tab">Register</button>
       </div>
 
-      <div id="authErrorBox" class="hidden p-3 rounded-lg bg-[#ff6b78]/15 border border-[#ff6b78]/40 text-[#ff6b78] text-xs font-medium"></div>
+      <div id="authErrorBox"
+        class="hidden p-3 rounded-lg bg-[#ff6b78]/15 border border-[#ff6b78]/40 text-[#ff6b78] text-xs font-medium">
+      </div>
 
       <form id="loginForm" class="space-y-3.5">
         <div>
-          <label class="block text-xs font-semibold text-[#a8bfd3] mb-1" data-i18n="auth_username">Username or Email</label>
-          <input type="text" id="loginUsername" required placeholder="admin" class="w-full px-3.5 py-2.5 rounded-lg bg-[#04121f] border border-[#96cdf0]/20 text-sm text-white focus:outline-none focus:border-[#4cc9f0]">
+          <label class="block text-xs font-semibold text-[#a8bfd3] mb-1" data-i18n="auth_username">Username or
+            Email</label>
+          <input type="text" id="loginUsername" required placeholder="admin"
+            class="w-full px-3.5 py-2.5 rounded-lg bg-[#04121f] border border-[#96cdf0]/20 text-sm text-white focus:outline-none focus:border-[#4cc9f0]">
         </div>
         <div>
           <label class="block text-xs font-semibold text-[#a8bfd3] mb-1" data-i18n="auth_password">Password</label>
-          <input type="password" id="loginPassword" required placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-lg bg-[#04121f] border border-[#96cdf0]/20 text-sm text-white focus:outline-none focus:border-[#4cc9f0]">
+          <input type="password" id="loginPassword" required placeholder="••••••••"
+            class="w-full px-3.5 py-2.5 rounded-lg bg-[#04121f] border border-[#96cdf0]/20 text-sm text-white focus:outline-none focus:border-[#4cc9f0]">
         </div>
-        <button type="submit" class="w-full py-2.5 rounded-lg bg-[#4cc9f0] hover:bg-[#6fd5f4] text-[#04121f] font-bold text-sm transition-colors" data-i18n="auth_signin_btn">
+        <button type="submit"
+          class="w-full py-2.5 rounded-lg bg-[#4cc9f0] hover:bg-[#6fd5f4] text-[#04121f] font-bold text-sm transition-colors"
+          data-i18n="auth_signin_btn">
           Sign In to Dashboard
         </button>
         <p class="text-[11px] text-center text-[#7590a9] font-mono" data-i18n="auth_demo_hint">
@@ -174,56 +213,65 @@
       <form id="registerForm" class="space-y-3 hidden">
         <div>
           <label class="block text-xs font-semibold text-[#a8bfd3] mb-1" data-i18n="auth_fullname">Full Name</label>
-          <input type="text" id="regFullName" required placeholder="Ravi Kumar" class="w-full px-3.5 py-2 rounded-lg bg-[#04121f] border border-[#96cdf0]/20 text-sm text-white focus:outline-none focus:border-[#4cc9f0]">
+          <input type="text" id="regFullName" required placeholder="Ravi Kumar"
+            class="w-full px-3.5 py-2 rounded-lg bg-[#04121f] border border-[#96cdf0]/20 text-sm text-white focus:outline-none focus:border-[#4cc9f0]">
         </div>
         <div>
           <label class="block text-xs font-semibold text-[#a8bfd3] mb-1" data-i18n="auth_reg_username">Username</label>
-          <input type="text" id="regUsername" required placeholder="ravi_farmer" class="w-full px-3.5 py-2 rounded-lg bg-[#04121f] border border-[#96cdf0]/20 text-sm text-white focus:outline-none focus:border-[#4cc9f0]">
+          <input type="text" id="regUsername" required placeholder="ravi_farmer"
+            class="w-full px-3.5 py-2 rounded-lg bg-[#04121f] border border-[#96cdf0]/20 text-sm text-white focus:outline-none focus:border-[#4cc9f0]">
         </div>
         <div>
           <label class="block text-xs font-semibold text-[#a8bfd3] mb-1" data-i18n="auth_email">Email Address</label>
-          <input type="email" id="regEmail" required placeholder="ravi@farm.in" class="w-full px-3.5 py-2 rounded-lg bg-[#04121f] border border-[#96cdf0]/20 text-sm text-white focus:outline-none focus:border-[#4cc9f0]">
+          <input type="email" id="regEmail" required placeholder="ravi@farm.in"
+            class="w-full px-3.5 py-2 rounded-lg bg-[#04121f] border border-[#96cdf0]/20 text-sm text-white focus:outline-none focus:border-[#4cc9f0]">
         </div>
         <div>
           <label class="block text-xs font-semibold text-[#a8bfd3] mb-1" data-i18n="auth_password">Password</label>
-          <input type="password" id="regPassword" required minlength="6" placeholder="Min 6 characters" class="w-full px-3.5 py-2 rounded-lg bg-[#04121f] border border-[#96cdf0]/20 text-sm text-white focus:outline-none focus:border-[#4cc9f0]">
+          <input type="password" id="regPassword" required minlength="6" placeholder="Min 6 characters"
+            class="w-full px-3.5 py-2 rounded-lg bg-[#04121f] border border-[#96cdf0]/20 text-sm text-white focus:outline-none focus:border-[#4cc9f0]">
         </div>
-        <button type="submit" class="w-full py-2.5 rounded-lg bg-[#4cc9f0] hover:bg-[#6fd5f4] text-[#04121f] font-bold text-sm transition-colors" data-i18n="auth_register_btn">
+        <button type="submit"
+          class="w-full py-2.5 rounded-lg bg-[#4cc9f0] hover:bg-[#6fd5f4] text-[#04121f] font-bold text-sm transition-colors"
+          data-i18n="auth_register_btn">
           Create Farmer Account
         </button>
       </form>
     </div>
   </div>
 
-  <!-- ================= SINGLE-ROW CLEAN HEADER ================= -->
-  <header class="nav">
-    <div class="w-full max-w-[1360px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+  <!-- ================= RESPONSIVE STICKY HEADER ================= -->
+  <header class="nav sticky top-0 z-40 border-b border-[#96cdf0]/15 bg-[#04121f]/90 backdrop-blur-md">
+    <div
+      class="w-full max-w-[1360px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap xl:flex-nowrap items-center justify-between gap-2.5">
       <!-- Left: Brand -->
-      <div class="flex items-center gap-2.5 shrink-0">
+      <div class="flex items-center gap-2 shrink-0">
         <svg class="w-6 h-6 text-[#4cc9f0]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M2 12s3.5-5 10-5 10 5 10 5-3.5 5-10 5-10-5-10-5z"/>
-          <circle cx="15" cy="11" r="1" fill="currentColor"/>
-          <path d="M2 12l-1-3m1 3l-1 3"/>
+          <path d="M2 12s3.5-5 10-5 10 5 10 5-3.5 5-10 5-10-5-10-5z" />
+          <circle cx="15" cy="11" r="1" fill="currentColor" />
+          <path d="M2 12l-1-3m1 3l-1 3" />
         </svg>
         <span class="font-display font-semibold text-base text-[#e7f2fb] whitespace-nowrap">
           Smart <span class="text-[#4cc9f0]">Aquaculture</span>
         </span>
       </div>
 
-      <!-- Center: Clean Single-Row Tabs -->
-      <nav class="flex items-center gap-1 overflow-x-auto">
+      <!-- Center: Clean Wrapping-Safe Tabs (No Scrollbar Ever) -->
+      <nav
+        class="order-3 w-full xl:order-none xl:w-auto flex flex-wrap items-center justify-center gap-1 pt-2 xl:pt-0 border-t border-[#96cdf0]/10 xl:border-t-0">
         <button type="button" data-tab="monitor" class="nav-tab nav-tab-active flex items-center gap-1.5">
           <i data-lucide="activity" class="w-3.5 h-3.5"></i>
           <span data-i18n="tab_monitor">Live Monitor</span>
         </button>
         <button type="button" data-tab="analytics" class="nav-tab flex items-center gap-1.5">
           <i data-lucide="line-chart" class="w-3.5 h-3.5"></i>
-          <span data-i18n="tab_analytics">Analytics & Growth</span>
+          <span data-i18n="tab_analytics">Analytics &amp; Growth</span>
         </button>
         <button type="button" data-tab="ponds" class="nav-tab flex items-center gap-1.5">
           <i data-lucide="bell" class="w-3.5 h-3.5"></i>
-          <span data-i18n="tab_ponds">Ponds & Alerts</span>
-          <span id="openAlertsPill" class="hidden px-1.5 py-0.2 rounded-full bg-[#ff6b78] text-[#04121f] font-mono text-[10px] font-bold">0</span>
+          <span data-i18n="tab_ponds">Ponds &amp; Alerts</span>
+          <span id="openAlertsPill"
+            class="hidden px-1.5 py-0.2 rounded-full bg-[#ff6b78] text-[#04121f] font-mono text-[10px] font-bold">0</span>
         </button>
         <button type="button" data-tab="iot" class="nav-tab flex items-center gap-1.5">
           <i data-lucide="cpu" class="w-3.5 h-3.5"></i>
@@ -235,23 +283,29 @@
         </button>
       </nav>
 
-      <!-- Right: Compact Controls (Single Row, No Wrapping) -->
-      <div class="flex items-center gap-2 shrink-0 text-xs">
-        <select id="globalPondSelector" title="Active Pond" class="bg-[#071a2c] border border-[#96cdf0]/20 text-[#e7f2fb] rounded-lg px-2.5 py-1.5 font-medium focus:outline-none focus:border-[#4cc9f0] max-w-[160px] truncate cursor-pointer">
+      <!-- Right: Compact Controls -->
+      <div class="flex items-center gap-1.5 shrink-0 text-xs">
+        <select id="globalPondSelector" title="Active Pond"
+          class="bg-[#071a2c] border border-[#96cdf0]/20 text-[#e7f2fb] rounded-lg px-2.5 py-1.5 font-medium focus:outline-none focus:border-[#4cc9f0] max-w-[140px] truncate cursor-pointer">
           <option value="pond_1">Demo Production Pond A1</option>
         </select>
 
-        <button type="button" id="soundToggleBtn" title="Toggle Alert Sound" class="p-1.5 rounded-lg bg-[#071a2c] border border-[#96cdf0]/20 text-[#4cc9f0] hover:border-[#4cc9f0] transition-colors">
+        <button type="button" id="soundToggleBtn" title="Toggle Alert Sound"
+          class="p-1.5 rounded-lg bg-[#071a2c] border border-[#96cdf0]/20 text-[#4cc9f0] hover:border-[#4cc9f0] transition-colors">
           <i id="soundIcon" data-lucide="volume-2" class="w-4 h-4"></i>
         </button>
 
-        <button type="button" id="langToggleBtn" class="px-2.5 py-1.5 rounded-lg bg-[#071a2c] border border-[#96cdf0]/20 hover:border-[#4cc9f0] text-[#e7f2fb] font-mono font-medium whitespace-nowrap transition-colors">
+        <button type="button" id="langToggleBtn"
+          class="px-2.5 py-1.5 rounded-lg bg-[#071a2c] border border-[#96cdf0]/20 hover:border-[#4cc9f0] text-[#e7f2fb] font-mono font-medium whitespace-nowrap transition-colors">
           EN / తెలుగు
         </button>
 
         <div id="userControls" class="hidden flex items-center gap-2">
-          <span id="currentUserBadge" class="hidden md:inline-block px-2 py-1 rounded-lg bg-[#4cc9f0]/10 text-[#4cc9f0] font-mono text-[11px] whitespace-nowrap">admin</span>
-          <button type="button" id="logoutBtn" class="px-2.5 py-1.5 rounded-lg border border-[#ff6b78]/35 text-[#ff6b78] hover:bg-[#ff6b78]/10 font-semibold whitespace-nowrap transition-colors" data-i18n="logout_btn">
+          <span id="currentUserBadge"
+            class="hidden md:inline-block px-2 py-1 rounded-lg bg-[#4cc9f0]/10 text-[#4cc9f0] font-mono text-[11px] whitespace-nowrap">admin</span>
+          <button type="button" id="logoutBtn"
+            class="px-2.5 py-1.5 rounded-lg border border-[#ff6b78]/35 text-[#ff6b78] hover:bg-[#ff6b78]/10 font-semibold whitespace-nowrap transition-colors"
+            data-i18n="logout_btn">
             Logout
           </button>
         </div>
@@ -278,7 +332,8 @@
               <span class="label">YOLOv8 + MobileNetV3</span>
             </div>
             <p data-i18n="sec1_desc" class="text-xs text-[#a8bfd3] leading-relaxed">
-              Upload your underwater pond image to run fish detection, counting, biomass estimation, and health screening:
+              Upload your underwater pond image to run fish detection, counting, biomass estimation, and health
+              screening:
             </p>
 
             <!-- Edge-to-Edge Dropzone from main's styles.css -->
@@ -291,7 +346,8 @@
                   <i data-lucide="upload-cloud"></i>
                 </div>
                 <b data-i18n="drop_title" class="text-sm text-[#e7f2fb]">Click to Browse or Drag Pond Image Here</b>
-                <span data-i18n="drop_sub">Supports Underwater Carps, Tilapia, Rohu, Pangasius (.JPG, .PNG, .WEBP)</span>
+                <span data-i18n="drop_sub">Supports Underwater Carps, Tilapia, Rohu, Pangasius (.JPG, .PNG,
+                  .WEBP)</span>
               </div>
 
               <div id="previewArea" class="dz-preview hidden">
@@ -423,11 +479,13 @@
       <!-- ANALYZE BUTTON -->
       <div>
         <button type="button" id="analyzeBtn" class="btn btn-primary btn-lg w-full font-display">
-          <span id="btnSpinner" class="hidden w-4 h-4 border-2 border-[#04121f]/30 border-t-[#04121f] rounded-full animate-spin"></span>
+          <span id="btnSpinner"
+            class="hidden w-4 h-4 border-2 border-[#04121f]/30 border-t-[#04121f] rounded-full animate-spin"></span>
           <span id="btnText" data-i18n="analyze_btn">Analyze Pond &amp; Generate AI Recommendations</span>
         </button>
 
-        <div id="validationWarning" class="hidden mt-3 p-3 rounded-lg bg-[#f2b45a]/15 border border-[#f2b45a]/40 text-[#f2b45a] text-xs font-medium">
+        <div id="validationWarning"
+          class="hidden mt-3 p-3 rounded-lg bg-[#f2b45a]/15 border border-[#f2b45a]/40 text-[#f2b45a] text-xs font-medium">
           Please upload an underwater fish pond image in Section 1 before running the analysis.
         </div>
       </div>
@@ -435,7 +493,8 @@
       <!-- RESULTS SECTION -->
       <div id="resultsSection" class="hidden space-y-5 pt-2">
         <div class="flex items-center justify-between pb-2 border-b border-[#96cdf0]/15">
-          <h2 data-i18n="results_title" class="font-display text-lg font-semibold text-[#e7f2fb]">Pond Analysis Results</h2>
+          <h2 data-i18n="results_title" class="font-display text-lg font-semibold text-[#e7f2fb]">Pond Analysis Results
+          </h2>
           <span id="latencyBadge" class="font-mono text-xs text-[#4cc9f0]">Latency: 0 ms</span>
         </div>
 
@@ -446,32 +505,45 @@
             </div>
             <div>
               <div class="flex items-center gap-3">
-                <h3 id="statusBannerTitle" class="font-display text-base sm:text-lg font-bold text-[#e7f2fb]">POND STATUS NORMAL</h3>
-                <span id="statusRiskBadge" class="font-mono text-xs px-2.5 py-0.5 rounded-full bg-[#45d0c0]/15 text-[#45d0c0]">RISK SCORE: 0/100</span>
+                <h3 id="statusBannerTitle" class="font-display text-base sm:text-lg font-bold text-[#e7f2fb]">POND
+                  STATUS NORMAL</h3>
+                <span id="statusRiskBadge"
+                  class="font-mono text-xs px-2.5 py-0.5 rounded-full bg-[#45d0c0]/15 text-[#45d0c0]">RISK SCORE:
+                  0/100</span>
               </div>
               <p id="statusBannerSubtitle" class="text-xs text-[#a8bfd3] mt-1"></p>
             </div>
           </div>
-          <div class="flex items-center gap-4 text-xs font-mono border-t md:border-t-0 md:border-l border-[#96cdf0]/15 pt-3 md:pt-0 md:pl-5">
-            <div><span class="text-[#7590a9] block text-[10px]">AERATOR</span><span id="aeratorActuatorBadge" class="font-bold">STANDBY</span></div>
-            <div><span class="text-[#7590a9] block text-[10px]">FEEDER</span><span id="feederActuatorBadge" class="font-bold text-[#4cc9f0]">SCHEDULED</span></div>
+          <div
+            class="flex items-center gap-4 text-xs font-mono border-t md:border-t-0 md:border-l border-[#96cdf0]/15 pt-3 md:pt-0 md:pl-5">
+            <div><span class="text-[#7590a9] block text-[10px]">AERATOR</span><span id="aeratorActuatorBadge"
+                class="font-bold">STANDBY</span></div>
+            <div><span class="text-[#7590a9] block text-[10px]">FEEDER</span><span id="feederActuatorBadge"
+                class="font-bold text-[#4cc9f0]">SCHEDULED</span></div>
           </div>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
           <!-- Card 1 -->
           <div class="aqua-card p-5 space-y-3">
-            <h3 data-i18n="card1_title" class="font-display text-sm font-semibold text-[#e7f2fb] pb-2 border-b border-[#96cdf0]/10">1. Fish Monitoring</h3>
+            <h3 data-i18n="card1_title"
+              class="font-display text-sm font-semibold text-[#e7f2fb] pb-2 border-b border-[#96cdf0]/10">1. Fish
+              Monitoring</h3>
             <div class="rounded-lg overflow-hidden border border-[#96cdf0]/15 bg-[#04121f]">
               <img id="annotatedImage" src="" alt="AI Vision Output" class="w-full h-auto max-h-[240px] object-cover">
             </div>
             <p id="annotatedCaption" class="text-[11px] font-mono text-[#7590a9]"></p>
             <div class="grid grid-cols-2 gap-2.5 text-xs">
-              <div class="aqua-subcard p-2.5"><span data-i18n="lbl_fish_count" class="text-[10px] text-[#7590a9] block">Fish Count</span><strong id="resFishCount" class="font-mono text-lg text-[#e7f2fb]">0</strong></div>
-              <div class="aqua-subcard p-2.5"><span data-i18n="lbl_est_biomass" class="text-[10px] text-[#7590a9] block">Estimated Biomass</span><strong id="resBiomass" class="font-mono text-lg text-[#e7f2fb]">0.00 kg</strong></div>
+              <div class="aqua-subcard p-2.5"><span data-i18n="lbl_fish_count"
+                  class="text-[10px] text-[#7590a9] block">Fish Count</span><strong id="resFishCount"
+                  class="font-mono text-lg text-[#e7f2fb]">0</strong></div>
+              <div class="aqua-subcard p-2.5"><span data-i18n="lbl_est_biomass"
+                  class="text-[10px] text-[#7590a9] block">Estimated Biomass</span><strong id="resBiomass"
+                  class="font-mono text-lg text-[#e7f2fb]">0.00 kg</strong></div>
             </div>
             <div class="aqua-subcard p-2.5 text-xs space-y-1">
-              <div class="flex justify-between text-[10px] text-[#7590a9]"><span data-i18n="lbl_health_screen">Health Screening</span><span id="resDiseaseConf" class="font-mono text-[#45d0c0]">0%</span></div>
+              <div class="flex justify-between text-[10px] text-[#7590a9]"><span data-i18n="lbl_health_screen">Health
+                  Screening</span><span id="resDiseaseConf" class="font-mono text-[#45d0c0]">0%</span></div>
               <div id="resDiseaseClass" class="font-semibold text-[#45d0c0]">Healthy Fish</div>
               <p id="resDiseaseNote" class="text-[11px] text-[#a8bfd3]"></p>
             </div>
@@ -479,13 +551,22 @@
 
           <!-- Card 2 -->
           <div class="aqua-card p-5 space-y-3">
-            <h3 data-i18n="card2_title" class="font-display text-sm font-semibold text-[#e7f2fb] pb-2 border-b border-[#96cdf0]/10">2. Water Quality</h3>
+            <h3 data-i18n="card2_title"
+              class="font-display text-sm font-semibold text-[#e7f2fb] pb-2 border-b border-[#96cdf0]/10">2. Water
+              Quality</h3>
             <div class="space-y-1.5 text-xs">
-              <div class="aqua-subcard p-2 flex justify-between"><span class="text-[#a8bfd3]" data-i18n="lbl_do">Dissolved Oxygen</span><span id="resDO" class="font-mono font-semibold"></span></div>
-              <div class="aqua-subcard p-2 flex justify-between"><span class="text-[#a8bfd3]" data-i18n="lbl_amm">Ammonia</span><span id="resAmm" class="font-mono font-semibold"></span></div>
-              <div class="aqua-subcard p-2 flex justify-between"><span class="text-[#a8bfd3]" data-i18n="lbl_temp">Temperature</span><span id="resTemp" class="font-mono font-semibold"></span></div>
-              <div class="aqua-subcard p-2 flex justify-between"><span class="text-[#a8bfd3]" data-i18n="lbl_ph">pH Level</span><span id="resPH" class="font-mono font-semibold"></span></div>
-              <div class="aqua-subcard p-2 flex justify-between"><span class="text-[#a8bfd3]" data-i18n="lbl_turb">Turbidity</span><span id="resTurb" class="font-mono font-semibold"></span></div>
+              <div class="aqua-subcard p-2 flex justify-between"><span class="text-[#a8bfd3]"
+                  data-i18n="lbl_do">Dissolved Oxygen</span><span id="resDO" class="font-mono font-semibold"></span>
+              </div>
+              <div class="aqua-subcard p-2 flex justify-between"><span class="text-[#a8bfd3]"
+                  data-i18n="lbl_amm">Ammonia</span><span id="resAmm" class="font-mono font-semibold"></span></div>
+              <div class="aqua-subcard p-2 flex justify-between"><span class="text-[#a8bfd3]"
+                  data-i18n="lbl_temp">Temperature</span><span id="resTemp" class="font-mono font-semibold"></span>
+              </div>
+              <div class="aqua-subcard p-2 flex justify-between"><span class="text-[#a8bfd3]" data-i18n="lbl_ph">pH
+                  Level</span><span id="resPH" class="font-mono font-semibold"></span></div>
+              <div class="aqua-subcard p-2 flex justify-between"><span class="text-[#a8bfd3]"
+                  data-i18n="lbl_turb">Turbidity</span><span id="resTurb" class="font-mono font-semibold"></span></div>
             </div>
             <div class="pt-1 space-y-1.5 text-xs">
               <div class="text-[10px] font-mono uppercase text-[#7590a9]">Active Parameter Alerts</div>
@@ -495,7 +576,9 @@
 
           <!-- Card 3 -->
           <div class="aqua-card p-5 space-y-3">
-            <h3 data-i18n="card3_title" class="font-display text-sm font-semibold text-[#e7f2fb] pb-2 border-b border-[#96cdf0]/10">3. AI Recommendations</h3>
+            <h3 data-i18n="card3_title"
+              class="font-display text-sm font-semibold text-[#e7f2fb] pb-2 border-b border-[#96cdf0]/10">3. AI
+              Recommendations</h3>
             <div id="hazardsArea" class="hidden space-y-1 text-xs">
               <div class="text-[10px] font-mono uppercase text-[#ff6b78]">Identified Hazards</div>
               <div id="hazardsList" class="space-y-1"></div>
@@ -505,9 +588,12 @@
               <ul id="remediationList" class="space-y-1.5"></ul>
             </div>
             <div class="aqua-subcard p-3 space-y-1.5 text-xs">
-              <div class="flex justify-between"><span data-i18n="lbl_daily_feed" class="text-[#a8bfd3]">Daily Feeding Advice:</span><span id="feedRateBadge" class="font-mono text-[#4cc9f0]">2.5%</span></div>
-              <div class="flex items-baseline gap-2"><strong id="feedKgDisplay" class="font-mono text-xl text-[#e7f2fb]">0.00</strong><span class="text-[#7590a9]">kg/day</span></div>
-              <div id="feedHaltAlert" class="hidden p-2 rounded bg-[#ff6b78]/15 border border-[#ff6b78]/35 text-[#ff6b78] text-xs font-medium">
+              <div class="flex justify-between"><span data-i18n="lbl_daily_feed" class="text-[#a8bfd3]">Daily Feeding
+                  Advice:</span><span id="feedRateBadge" class="font-mono text-[#4cc9f0]">2.5%</span></div>
+              <div class="flex items-baseline gap-2"><strong id="feedKgDisplay"
+                  class="font-mono text-xl text-[#e7f2fb]">0.00</strong><span class="text-[#7590a9]">kg/day</span></div>
+              <div id="feedHaltAlert"
+                class="hidden p-2 rounded bg-[#ff6b78]/15 border border-[#ff6b78]/35 text-[#ff6b78] text-xs font-medium">
                 <span id="feedHaltReason"></span>
               </div>
             </div>
@@ -518,15 +604,29 @@
       <!-- RESTORED PARAMETER REFERENCE GUIDE FROM MAIN -->
       <div class="aqua-card p-4">
         <details class="group cursor-pointer">
-          <summary data-i18n="ref_guide_title" class="flex items-center justify-between text-xs sm:text-sm font-semibold text-[#a8bfd3] hover:text-[#4cc9f0]">
+          <summary data-i18n="ref_guide_title"
+            class="flex items-center justify-between text-xs sm:text-sm font-semibold text-[#a8bfd3] hover:text-[#4cc9f0]">
             <span>Quick Terminology &amp; Parameter Reference Guide (ICAR / FAO Standards)</span>
             <i data-lucide="chevron-down" class="w-4 h-4 group-open:rotate-180 transition-transform"></i>
           </summary>
-          <div class="mt-3 pt-3 border-t border-[#96cdf0]/10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 text-xs text-[#a8bfd3] leading-relaxed">
-            <div class="aqua-subcard p-3"><strong class="text-[#e7f2fb] block mb-1" data-i18n="ref_do_title">Dissolved Oxygen (DO)</strong><span data-i18n="ref_do_desc">Safe is ≥ 5.0 mg/L. Values below 3.0 mg/L cause acute hypoxia and halt daily feeding to prevent oxygen collapse.</span></div>
-            <div class="aqua-subcard p-3"><strong class="text-[#e7f2fb] block mb-1" data-i18n="ref_amm_title">Ammonia (NH₃ / TAN)</strong><span data-i18n="ref_amm_desc">Toxic byproduct of excretion and uneaten feed. Values &gt; 0.05 mg/L burn gills and stress fish.</span></div>
-            <div class="aqua-subcard p-3"><strong class="text-[#e7f2fb] block mb-1" data-i18n="ref_ph_title">pH, Temp &amp; Turbidity</strong><span data-i18n="ref_ph_desc">Safe pH: 6.5–8.5 (high pH increases ammonia toxicity). Optimal Temp: 25–32 °C. Optimal Turbidity: 15–45 NTU.</span></div>
-            <div class="aqua-subcard p-3"><strong class="text-[#e7f2fb] block mb-1" data-i18n="ref_cv_title">Fish Count, Biomass &amp; Confidence</strong><span data-i18n="ref_cv_desc">YOLOv8 counts visible fish above your Detection Confidence threshold. Biomass = Count × Mean Fish Weight.</span></div>
+          <div
+            class="mt-3 pt-3 border-t border-[#96cdf0]/10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 text-xs text-[#a8bfd3] leading-relaxed">
+            <div class="aqua-subcard p-3"><strong class="text-[#e7f2fb] block mb-1" data-i18n="ref_do_title">Dissolved
+                Oxygen (DO)</strong><span data-i18n="ref_do_desc">The breathable oxygen mixed in pond water that fish
+                absorb through gills. Low oxygen suffocates fish, so run aerators and pause feeding if it drops below
+                3.0 mg/L (safe: ≥ 5.0 mg/L).</span></div>
+            <div class="aqua-subcard p-3"><strong class="text-[#e7f2fb] block mb-1" data-i18n="ref_amm_title">Ammonia
+                (NH₃ / TAN)</strong><span data-i18n="ref_amm_desc">Toxic waste formed from fish waste and leftover
+                rotting feed. High ammonia burns fish gills and slows growth — reduce feeding or exchange water above
+                0.05 mg/L.</span></div>
+            <div class="aqua-subcard p-3"><strong class="text-[#e7f2fb] block mb-1" data-i18n="ref_ph_title">pH,
+                Temperature &amp; Turbidity</strong><span data-i18n="ref_ph_desc">pH measures acidity/alkalinity
+                (6.5–8.5; high pH makes ammonia deadlier). Temperature (25–32 °C) controls fish appetite. Turbidity
+                (15–45 NTU) tracks water muddiness; &gt; 50 NTU clogs gills.</span></div>
+            <div class="aqua-subcard p-3"><strong class="text-[#e7f2fb] block mb-1" data-i18n="ref_cv_title">Detection
+                Confidence, Mean Weight &amp; Biomass</strong><span data-i18n="ref_cv_desc">Detection Confidence sets
+                how sure the AI must be before counting a fish. Mean Fish Weight is the average weight of 1 fish (kg).
+                Biomass = Fish Count × Mean Weight, used to calculate daily feed.</span></div>
           </div>
         </details>
       </div>
@@ -538,20 +638,31 @@
     <div id="tab-analytics" class="tab-panel hidden space-y-6">
       <div class="aqua-card p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
-          <h2 data-i18n="analytics_title" class="font-display text-lg font-semibold text-[#e7f2fb]">Historical Analytics (All 5 Parameters) &amp; Growth Prediction</h2>
-          <p data-i18n="analytics_sub" class="text-xs text-[#a8bfd3] mt-0.5">Universal filter for charts, summary metrics, growth outlook, and downloadable PDF/CSV reports.</p>
+          <h2 data-i18n="analytics_title" class="font-display text-lg font-semibold text-[#e7f2fb]">Historical Analytics
+            (All 5 Parameters) &amp; Growth Prediction</h2>
+          <p data-i18n="analytics_sub" class="text-xs text-[#a8bfd3] mt-0.5">Universal filter for charts, summary
+            metrics, growth outlook, and downloadable PDF/CSV reports.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2 text-xs">
           <div class="flex rounded-lg bg-[#04121f] border border-[#96cdf0]/15 p-1">
-            <button type="button" data-period="daily" class="period-btn px-3 py-1 rounded bg-[#4cc9f0]/20 text-[#4cc9f0] font-semibold" data-i18n="btn_daily">Daily</button>
-            <button type="button" data-period="weekly" class="period-btn px-3 py-1 rounded text-[#a8bfd3] hover:text-white font-semibold" data-i18n="btn_weekly">Weekly</button>
-            <button type="button" data-period="monthly" class="period-btn px-3 py-1 rounded text-[#a8bfd3] hover:text-white font-semibold" data-i18n="btn_monthly">Monthly</button>
-            <button type="button" data-period="custom" class="period-btn px-3 py-1 rounded text-[#a8bfd3] hover:text-white font-semibold">Custom Range</button>
+            <button type="button" data-period="daily"
+              class="period-btn px-3 py-1 rounded bg-[#4cc9f0]/20 text-[#4cc9f0] font-semibold"
+              data-i18n="btn_daily">Daily</button>
+            <button type="button" data-period="weekly"
+              class="period-btn px-3 py-1 rounded text-[#a8bfd3] hover:text-white font-semibold"
+              data-i18n="btn_weekly">Weekly</button>
+            <button type="button" data-period="monthly"
+              class="period-btn px-3 py-1 rounded text-[#a8bfd3] hover:text-white font-semibold"
+              data-i18n="btn_monthly">Monthly</button>
+            <button type="button" data-period="custom"
+              class="period-btn px-3 py-1 rounded text-[#a8bfd3] hover:text-white font-semibold">Custom Range</button>
           </div>
           <div id="customRangeInputs" class="hidden flex items-center gap-1.5">
-            <input type="date" id="filterStartDate" class="bg-[#04121f] border border-[#96cdf0]/20 rounded-lg px-2 py-1 text-xs text-[#e7f2fb]">
+            <input type="date" id="filterStartDate"
+              class="bg-[#04121f] border border-[#96cdf0]/20 rounded-lg px-2 py-1 text-xs text-[#e7f2fb]">
             <span class="text-[#7590a9]">to</span>
-            <input type="date" id="filterEndDate" class="bg-[#04121f] border border-[#96cdf0]/20 rounded-lg px-2 py-1 text-xs text-[#e7f2fb]">
+            <input type="date" id="filterEndDate"
+              class="bg-[#04121f] border border-[#96cdf0]/20 rounded-lg px-2 py-1 text-xs text-[#e7f2fb]">
             <button type="button" id="applyCustomRangeBtn" class="btn py-1 px-2.5 text-xs">Apply</button>
           </div>
         </div>
@@ -564,43 +675,78 @@
             <span id="analyticsCountBadge" class="text-xs font-mono text-[#4cc9f0]">0 readings</span>
           </div>
           <div id="analyticsEmptyState" class="hidden p-8 text-center text-xs text-[#a8bfd3] aqua-subcard">
-            No readings recorded yet for this pond. Submit an analysis on Live Monitor to start building Daily / Weekly / Monthly graphs.
+            No readings recorded yet for this pond. Submit an analysis on Live Monitor to start building Daily / Weekly
+            / Monthly graphs.
           </div>
-          <div id="analyticsChartsWrap" class="space-y-4">
-            <div class="h-[250px] w-full"><canvas id="waterHistoryChart"></canvas></div>
-            <div class="pt-2 border-t border-[#96cdf0]/10">
-              <div class="text-xs font-semibold text-[#a8bfd3] mb-2">Turbidity Trend (NTU)</div>
-              <div class="h-[140px] w-full"><canvas id="turbidityHistoryChart"></canvas></div>
+          <div id="analyticsChartsWrap" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="aqua-subcard p-3 space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-semibold text-[#4cc9f0]">Dissolved Oxygen (mg/L)</span>
+                <span class="font-mono text-[10px] text-[#7590a9]">Safe: ≥ 5.0 mg/L</span>
+              </div>
+              <div class="h-[145px] w-full"><canvas id="chartDO"></canvas></div>
+            </div>
+            <div class="aqua-subcard p-3 space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-semibold text-[#ff6b78]">Ammonia NH₃ (mg/L)</span>
+                <span class="font-mono text-[10px] text-[#7590a9]">Safe: &lt; 0.05 mg/L</span>
+              </div>
+              <div class="h-[145px] w-full"><canvas id="chartAmm"></canvas></div>
+            </div>
+            <div class="aqua-subcard p-3 space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-semibold text-[#f2b45a]">Water Temperature (°C)</span>
+                <span class="font-mono text-[10px] text-[#7590a9]">Optimal: 25–32 °C</span>
+              </div>
+              <div class="h-[145px] w-full"><canvas id="chartTemp"></canvas></div>
+            </div>
+            <div class="aqua-subcard p-3 space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-semibold text-[#45d0c0]">pH Level</span>
+                <span class="font-mono text-[10px] text-[#7590a9]">Safe: 6.5–8.5</span>
+              </div>
+              <div class="h-[145px] w-full"><canvas id="chartPH"></canvas></div>
+            </div>
+            <div class="md:col-span-2 aqua-subcard p-3 space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-semibold text-[#a8bfd3]">Turbidity (NTU)</span>
+                <span class="font-mono text-[10px] text-[#7590a9]">Optimal: 15–45 NTU</span>
+              </div>
+              <div class="h-[145px] w-full"><canvas id="chartTurb"></canvas></div>
             </div>
           </div>
         </div>
 
         <div class="lg:col-span-4 aqua-card p-5 flex flex-col justify-between space-y-4">
           <div class="space-y-4">
-            <h3 data-i18n="reports_title" class="text-sm font-semibold text-[#e7f2fb] pb-2 border-b border-[#96cdf0]/10">Downloadable Reports</h3>
+            <h3 data-i18n="reports_title"
+              class="text-sm font-semibold text-[#e7f2fb] pb-2 border-b border-[#96cdf0]/10">Downloadable Reports</h3>
             <div class="grid grid-cols-2 gap-2.5 text-xs">
-              <div class="aqua-subcard p-3 flex flex-col gap-0.5"><span class="text-[#7590a9] text-[10px]">Avg DO</span><strong id="sumAvgDO" class="font-mono text-sm text-[#e7f2fb]">--</strong></div>
-              <div class="aqua-subcard p-3 flex flex-col gap-0.5"><span class="text-[#7590a9] text-[10px]">Avg Temp</span><strong id="sumAvgTemp" class="font-mono text-sm text-[#e7f2fb]">--</strong></div>
-              <div class="aqua-subcard p-3 flex flex-col gap-0.5"><span class="text-[#7590a9] text-[10px]">Avg Ammonia</span><strong id="sumAvgAmm" class="font-mono text-sm text-[#e7f2fb]">--</strong></div>
-              <div class="aqua-subcard p-3 flex flex-col gap-0.5"><span class="text-[#7590a9] text-[10px]">Avg pH</span><strong id="sumAvgPH" class="font-mono text-sm text-[#e7f2fb]">--</strong></div>
-              <div class="col-span-2 aqua-subcard p-3 flex items-center justify-between"><span class="text-[#7590a9] text-[10px]">Avg Turbidity</span><strong id="sumAvgTurb" class="font-mono text-sm text-[#e7f2fb]">--</strong></div>
+              <div class="aqua-subcard p-3 flex flex-col gap-0.5"><span class="text-[#7590a9] text-[10px]">Avg
+                  DO</span><strong id="sumAvgDO" class="font-mono text-sm text-[#e7f2fb]">--</strong></div>
+              <div class="aqua-subcard p-3 flex flex-col gap-0.5"><span class="text-[#7590a9] text-[10px]">Avg
+                  Temp</span><strong id="sumAvgTemp" class="font-mono text-sm text-[#e7f2fb]">--</strong></div>
+              <div class="aqua-subcard p-3 flex flex-col gap-0.5"><span class="text-[#7590a9] text-[10px]">Avg
+                  Ammonia</span><strong id="sumAvgAmm" class="font-mono text-sm text-[#e7f2fb]">--</strong></div>
+              <div class="aqua-subcard p-3 flex flex-col gap-0.5"><span class="text-[#7590a9] text-[10px]">Avg
+                  pH</span><strong id="sumAvgPH" class="font-mono text-sm text-[#e7f2fb]">--</strong></div>
+              <div class="col-span-2 aqua-subcard p-3 flex items-center justify-between"><span
+                  class="text-[#7590a9] text-[10px]">Avg Turbidity</span><strong id="sumAvgTurb"
+                  class="font-mono text-sm text-[#e7f2fb]">--</strong></div>
             </div>
 
             <div class="aqua-subcard p-3 text-xs space-y-1">
               <div class="font-semibold text-[#4cc9f0]">DO Forecast &amp; Trend Advice</div>
-              <div id="doForecastText" class="text-[#a8bfd3] font-mono text-[11px]">Record 2+ readings to enable DO forecast.</div>
+              <div id="doForecastText" class="text-[#a8bfd3] font-mono text-[11px]">Record 2+ readings to enable DO
+                forecast.</div>
               <ul id="trendRecommendationsList" class="text-[11px] text-[#a8bfd3] space-y-1 pt-1"></ul>
             </div>
           </div>
 
           <div class="space-y-2 text-xs">
-            <button type="button" onclick="downloadReport('pdf')" class="btn w-full border-[#ff6b78]/40 text-[#e7f2fb] hover:border-[#ff6b78]">
-              <i data-lucide="file-text" class="w-4 h-4 text-[#ff6b78]"></i>
-              <span data-i18n="btn_pdf">Download PDF Report</span>
-            </button>
-            <button type="button" onclick="downloadReport('csv')" class="btn w-full">
-              <i data-lucide="download" class="w-4 h-4 text-[#4cc9f0]"></i>
-              <span data-i18n="btn_csv">Download CSV Report</span>
+            <button type="button" onclick="downloadReport('csv')" class="btn btn-primary w-full">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              <span data-i18n="btn_csv">Download CSV Report (Excel)</span>
             </button>
           </div>
         </div>
@@ -608,16 +754,23 @@
 
       <!-- Fish Growth Prediction -->
       <div class="aqua-card p-5 space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-2 border-b border-[#96cdf0]/10">
-          <h3 data-i18n="growth_title" class="font-display text-base font-semibold text-[#e7f2fb]">Fish Growth &amp; Harvest Prediction</h3>
+        <div
+          class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-2 border-b border-[#96cdf0]/10">
+          <h3 data-i18n="growth_title" class="font-display text-base font-semibold text-[#e7f2fb]">Fish Growth &amp;
+            Harvest Prediction</h3>
           <span id="growthBasisBadge" class="label">Model: Biological TGC</span>
         </div>
 
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
-          <div class="aqua-subcard p-3 flex flex-col gap-0.5"><span class="text-[#7590a9] text-[10px]">Current Mean Weight</span><strong id="grCurrentWeight" class="font-mono text-lg text-[#e7f2fb]">-- kg</strong></div>
-          <div class="aqua-subcard p-3 flex flex-col gap-0.5"><span class="text-[#7590a9] text-[10px]">Current Total Biomass</span><strong id="grCurrentBiomass" class="font-mono text-lg text-[#4cc9f0]">-- kg</strong></div>
-          <div class="aqua-subcard p-3 flex flex-col gap-0.5"><span class="text-[#7590a9] text-[10px]">Est. Daily Growth</span><strong id="grDailyGain" class="font-mono text-lg text-[#45d0c0]">-- g/day</strong></div>
-          <div class="aqua-subcard p-3 flex flex-col gap-0.5"><span class="text-[#7590a9] text-[10px]">Days to 500g Market Size</span><strong id="grDaysHarvest" class="font-mono text-lg text-[#f2b45a]">-- days</strong></div>
+          <div class="aqua-subcard p-3 flex flex-col gap-0.5"><span class="text-[#7590a9] text-[10px]">Current Mean
+              Weight</span><strong id="grCurrentWeight" class="font-mono text-lg text-[#e7f2fb]">-- kg</strong></div>
+          <div class="aqua-subcard p-3 flex flex-col gap-0.5"><span class="text-[#7590a9] text-[10px]">Current Total
+              Biomass</span><strong id="grCurrentBiomass" class="font-mono text-lg text-[#4cc9f0]">-- kg</strong></div>
+          <div class="aqua-subcard p-3 flex flex-col gap-0.5"><span class="text-[#7590a9] text-[10px]">Est. Daily
+              Growth</span><strong id="grDailyGain" class="font-mono text-lg text-[#45d0c0]">-- g/day</strong></div>
+          <div class="aqua-subcard p-3 flex flex-col gap-0.5"><span class="text-[#7590a9] text-[10px]">Days to 500g
+              Market Size</span><strong id="grDaysHarvest" class="font-mono text-lg text-[#f2b45a]">-- days</strong>
+          </div>
         </div>
 
         <div class="h-[260px] w-full"><canvas id="growthForecastChart"></canvas></div>
@@ -626,14 +779,25 @@
       <!-- Page Guide: Analytics & Growth -->
       <div class="aqua-card p-4">
         <details class="group cursor-pointer">
-          <summary data-i18n="ref_analytics_title" class="flex items-center justify-between text-xs sm:text-sm font-semibold text-[#a8bfd3] hover:text-[#4cc9f0]">
+          <summary data-i18n="ref_analytics_title"
+            class="flex items-center justify-between text-xs sm:text-sm font-semibold text-[#a8bfd3] hover:text-[#4cc9f0]">
             <span>Analytics, DO Forecast &amp; Growth Guide</span>
             <i data-lucide="chevron-down" class="w-4 h-4 group-open:rotate-180 transition-transform"></i>
           </summary>
-          <div class="mt-3 pt-3 border-t border-[#96cdf0]/10 grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-[#a8bfd3] leading-relaxed">
-            <div class="aqua-subcard p-3"><strong class="text-[#e7f2fb] block mb-1" data-i18n="ref_an_1_title">Universal Time &amp; Range Filter</strong><span data-i18n="ref_an_1_desc">Switch between Daily, Weekly, Monthly, or Custom Date Range to filter all 5-parameter charts and PDF/CSV reports together.</span></div>
-            <div class="aqua-subcard p-3"><strong class="text-[#e7f2fb] block mb-1" data-i18n="ref_an_2_title">Random Forest DO Forecast</strong><span data-i18n="ref_an_2_desc">Uses lagged Dissolved Oxygen, temperature, and time-of-day cycles to project near-term oxygen levels once 10+ readings exist.</span></div>
-            <div class="aqua-subcard p-3"><strong class="text-[#e7f2fb] block mb-1" data-i18n="ref_an_3_title">Fish Growth Prediction</strong><span data-i18n="ref_an_3_desc">Combines species growth curves with water-quality stress modifiers and calibrates automatically as you log fish monitoring snapshots.</span></div>
+          <div
+            class="mt-3 pt-3 border-t border-[#96cdf0]/10 grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-[#a8bfd3] leading-relaxed">
+            <div class="aqua-subcard p-3"><strong class="text-[#e7f2fb] block mb-1" data-i18n="ref_an_1_title">Universal
+                Time &amp; Range Filter</strong><span data-i18n="ref_an_1_desc">Filters all 5 water-quality charts,
+                summary averages, and downloadable PDF/CSV reports together by Daily, Weekly, Monthly, or Custom Date
+                Range.</span></div>
+            <div class="aqua-subcard p-3"><strong class="text-[#e7f2fb] block mb-1" data-i18n="ref_an_2_title">Random
+                Forest DO Forecast</strong><span data-i18n="ref_an_2_desc">A prediction model that studies your past
+                oxygen levels, temperature, and time of day to warn you early if oxygen may drop (requires 10+
+                readings).</span></div>
+            <div class="aqua-subcard p-3"><strong class="text-[#e7f2fb] block mb-1" data-i18n="ref_an_3_title">Fish
+                Growth &amp; Harvest Prediction</strong><span data-i18n="ref_an_3_desc">Estimates daily weight gain
+                (g/day) and days left to reach 500 g harvest size, adjusting automatically when poor water quality slows
+                feeding.</span></div>
           </div>
         </details>
       </div>
@@ -646,25 +810,38 @@
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div class="lg:col-span-7 aqua-card p-5 space-y-4">
           <div class="flex items-center justify-between pb-2.5 border-b border-[#96cdf0]/10">
-            <h2 data-i18n="ponds_title" class="font-display text-base font-semibold text-[#e7f2fb]">Multi-Pond Overview &amp; Management</h2>
-            <button type="button" id="toggleNewPondFormBtn" class="btn py-1.5 px-3 text-xs" data-i18n="btn_add_pond">+ Add New Pond</button>
+            <h2 data-i18n="ponds_title" class="font-display text-base font-semibold text-[#e7f2fb]">Multi-Pond Overview
+              &amp; Management</h2>
+            <button type="button" id="toggleNewPondFormBtn" class="btn py-1.5 px-3 text-xs" data-i18n="btn_add_pond">+
+              Add New Pond</button>
           </div>
 
           <form id="newPondForm" class="hidden aqua-subcard p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-            <div><label class="block text-[#a8bfd3] mb-1">Pond Name</label><input type="text" id="newPondName" required placeholder="North Pond B2" class="w-full px-3 py-2 rounded-lg bg-[#04121f] border border-[#96cdf0]/20 text-white"></div>
+            <div><label class="block text-[#a8bfd3] mb-1">Pond Name</label><input type="text" id="newPondName" required
+                placeholder="North Pond B2"
+                class="w-full px-3 py-2 rounded-lg bg-[#04121f] border border-[#96cdf0]/20 text-white"></div>
             <div>
               <label class="block text-[#a8bfd3] mb-1">Fish Species</label>
-              <select id="newPondSpecies" class="w-full px-3 py-2 rounded-lg bg-[#04121f] border border-[#96cdf0]/20 text-white">
+              <select id="newPondSpecies"
+                class="w-full px-3 py-2 rounded-lg bg-[#04121f] border border-[#96cdf0]/20 text-white">
                 <option value="Rohu (Labeo rohita)">Rohu (Labeo rohita)</option>
                 <option value="Catla (Catla catla)">Catla (Catla catla)</option>
                 <option value="Tilapia (Oreochromis niloticus)">Tilapia (Oreochromis niloticus)</option>
                 <option value="Pangasius (Pangasianodon hypophthalmus)">Pangasius</option>
               </select>
             </div>
-            <div><label class="block text-[#a8bfd3] mb-1">Stocking Count</label><input type="number" id="newPondStocking" value="1500" min="10" class="w-full px-3 py-2 rounded-lg bg-[#04121f] border border-[#96cdf0]/20 text-white"></div>
-            <div><label class="block text-[#a8bfd3] mb-1">Initial Mean Weight (kg)</label><input type="number" id="newPondWeight" value="0.06" step="0.01" min="0.01" class="w-full px-3 py-2 rounded-lg bg-[#04121f] border border-[#96cdf0]/20 text-white"></div>
-            <div><label class="block text-[#a8bfd3] mb-1">Location</label><input type="text" id="newPondLocation" value="Sector B" class="w-full px-3 py-2 rounded-lg bg-[#04121f] border border-[#96cdf0]/20 text-white"></div>
-            <div><label class="block text-[#a8bfd3] mb-1">Volume (Liters)</label><input type="number" id="newPondVolume" value="80000" min="1000" class="w-full px-3 py-2 rounded-lg bg-[#04121f] border border-[#96cdf0]/20 text-white"></div>
+            <div><label class="block text-[#a8bfd3] mb-1">Stocking Count</label><input type="number"
+                id="newPondStocking" value="1500" min="10"
+                class="w-full px-3 py-2 rounded-lg bg-[#04121f] border border-[#96cdf0]/20 text-white"></div>
+            <div><label class="block text-[#a8bfd3] mb-1">Initial Mean Weight (kg)</label><input type="number"
+                id="newPondWeight" value="0.06" step="0.01" min="0.01"
+                class="w-full px-3 py-2 rounded-lg bg-[#04121f] border border-[#96cdf0]/20 text-white"></div>
+            <div><label class="block text-[#a8bfd3] mb-1">Location</label><input type="text" id="newPondLocation"
+                value="Sector B" class="w-full px-3 py-2 rounded-lg bg-[#04121f] border border-[#96cdf0]/20 text-white">
+            </div>
+            <div><label class="block text-[#a8bfd3] mb-1">Volume (Liters)</label><input type="number" id="newPondVolume"
+                value="80000" min="1000"
+                class="w-full px-3 py-2 rounded-lg bg-[#04121f] border border-[#96cdf0]/20 text-white"></div>
             <div class="sm:col-span-2 flex justify-end gap-2 pt-1">
               <button type="button" id="cancelNewPondBtn" class="btn py-1.5 px-3 text-xs">Cancel</button>
               <button type="submit" class="btn btn-primary py-1.5 px-4 text-xs">Create Pond</button>
@@ -676,8 +853,10 @@
 
         <div class="lg:col-span-5 aqua-card p-5 space-y-4">
           <div class="flex items-center justify-between pb-2.5 border-b border-[#96cdf0]/10">
-            <h2 data-i18n="alerts_title" class="font-display text-base font-semibold text-[#e7f2fb]">Automatic Alerts Center</h2>
-            <select id="alertsFilterSelect" class="bg-[#04121f] border border-[#96cdf0]/20 rounded-lg px-2 py-1 text-xs text-[#e7f2fb]">
+            <h2 data-i18n="alerts_title" class="font-display text-base font-semibold text-[#e7f2fb]">Automatic Alerts
+              Center</h2>
+            <select id="alertsFilterSelect"
+              class="bg-[#04121f] border border-[#96cdf0]/20 rounded-lg px-2 py-1 text-xs text-[#e7f2fb]">
               <option value="">All Statuses</option>
               <option value="open">Open Only</option>
               <option value="acknowledged">Acknowledged</option>
@@ -691,13 +870,21 @@
       <!-- Page Guide: Multi-Pond & Alerts -->
       <div class="aqua-card p-4">
         <details class="group cursor-pointer">
-          <summary data-i18n="ref_ponds_title" class="flex items-center justify-between text-xs sm:text-sm font-semibold text-[#a8bfd3] hover:text-[#4cc9f0]">
+          <summary data-i18n="ref_ponds_title"
+            class="flex items-center justify-between text-xs sm:text-sm font-semibold text-[#a8bfd3] hover:text-[#4cc9f0]">
             <span>Multi-Pond &amp; Alerts Guide</span>
             <i data-lucide="chevron-down" class="w-4 h-4 group-open:rotate-180 transition-transform"></i>
           </summary>
-          <div class="mt-3 pt-3 border-t border-[#96cdf0]/10 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs text-[#a8bfd3] leading-relaxed">
-            <div class="aqua-subcard p-3"><strong class="text-[#e7f2fb] block mb-1" data-i18n="ref_po_1_title">Account-Isolated Ponds</strong><span data-i18n="ref_po_1_desc">Each pond stores its own fish details, water readings, alerts, and reports under your account.</span></div>
-            <div class="aqua-subcard p-3"><strong class="text-[#e7f2fb] block mb-1" data-i18n="ref_po_2_title">Automatic Alerts</strong><span data-i18n="ref_po_2_desc">Triggered automatically when water parameters cross safe limits or fish disease is detected. Acknowledge or Resolve after action.</span></div>
+          <div
+            class="mt-3 pt-3 border-t border-[#96cdf0]/10 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs text-[#a8bfd3] leading-relaxed">
+            <div class="aqua-subcard p-3"><strong class="text-[#e7f2fb] block mb-1"
+                data-i18n="ref_po_1_title">Multi-Pond Management</strong><span data-i18n="ref_po_1_desc">Lets you track
+                multiple ponds separately under your account — each pond keeps its own fish species, stock count, water
+                readings, alerts, and reports.</span></div>
+            <div class="aqua-subcard p-3"><strong class="text-[#e7f2fb] block mb-1" data-i18n="ref_po_2_title">Automatic
+                Alerts</strong><span data-i18n="ref_po_2_desc">Automatically creates a warning with sound and action
+                steps whenever water crosses safe limits or fish disease appears. Click Ack when seen, and Resolve after
+                fixing.</span></div>
           </div>
         </details>
       </div>
@@ -711,16 +898,19 @@
         <!-- Left: Device Registration + Registered Nodes -->
         <div class="lg:col-span-6 aqua-card p-5 space-y-4">
           <div class="flex items-center justify-between pb-2.5 border-b border-[#96cdf0]/10">
-            <h2 data-i18n="iot_title" class="font-display text-base font-semibold text-[#e7f2fb]">IoT Device Registry (ESP32-Ready)</h2>
+            <h2 data-i18n="iot_title" class="font-display text-base font-semibold text-[#e7f2fb]">IoT Device Registry
+              (ESP32-Ready)</h2>
             <span class="label">HMAC-SHA256</span>
           </div>
 
           <form id="registerDeviceForm" class="flex flex-col sm:flex-row gap-2.5 text-xs">
-            <input type="text" id="newDeviceName" required placeholder="ESP32 Pond Node (e.g. Sensor-A1)" class="flex-1 px-3 py-2 rounded-lg bg-[#04121f] border border-[#96cdf0]/20 text-white focus:outline-none focus:border-[#4cc9f0]">
+            <input type="text" id="newDeviceName" required placeholder="ESP32 Pond Node (e.g. Sensor-A1)"
+              class="flex-1 px-3 py-2 rounded-lg bg-[#04121f] border border-[#96cdf0]/20 text-white focus:outline-none focus:border-[#4cc9f0]">
             <button type="submit" class="btn btn-primary whitespace-nowrap">Register ESP32</button>
           </form>
 
-          <div id="deviceCredsModal" class="hidden aqua-subcard p-3.5 border-[#45d0c0]/40 bg-[#45d0c0]/5 space-y-1.5 text-xs">
+          <div id="deviceCredsModal"
+            class="hidden aqua-subcard p-3.5 border-[#45d0c0]/40 bg-[#45d0c0]/5 space-y-1.5 text-xs">
             <div class="font-semibold text-[#45d0c0]">Provisioning Credentials (save now, shown once):</div>
             <div class="font-mono text-[11px] text-[#e7f2fb] break-all">Device ID: <span id="credDeviceId"></span></div>
             <div class="font-mono text-[11px] text-[#e7f2fb] break-all">API Key: <span id="credApiKey"></span></div>
@@ -737,27 +927,33 @@
               <h2 class="font-display text-base font-semibold text-[#e7f2fb]">Simulated ESP32 Sensor Packet</h2>
               <span class="label">Software Twin</span>
             </div>
-            <p class="text-xs text-[#a8bfd3]">Send a simulated sensor reading into the active pond pipeline without physical hardware connected.</p>
+            <p class="text-xs text-[#a8bfd3]">Send a simulated sensor reading into the active pond pipeline without
+              physical hardware connected.</p>
             <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-xs">
               <div>
                 <label class="block text-[#7590a9] mb-1">DO (mg/L)</label>
-                <input type="number" step="0.1" id="simDO" value="5.4" class="w-full px-2.5 py-1.5 rounded-lg bg-[#04121f] border border-[#96cdf0]/20 text-white font-mono">
+                <input type="number" step="0.1" id="simDO" value="5.4"
+                  class="w-full px-2.5 py-1.5 rounded-lg bg-[#04121f] border border-[#96cdf0]/20 text-white font-mono">
               </div>
               <div>
                 <label class="block text-[#7590a9] mb-1">NH3 (mg/L)</label>
-                <input type="number" step="0.01" id="simAmm" value="0.02" class="w-full px-2.5 py-1.5 rounded-lg bg-[#04121f] border border-[#96cdf0]/20 text-white font-mono">
+                <input type="number" step="0.01" id="simAmm" value="0.02"
+                  class="w-full px-2.5 py-1.5 rounded-lg bg-[#04121f] border border-[#96cdf0]/20 text-white font-mono">
               </div>
               <div>
                 <label class="block text-[#7590a9] mb-1">Temp (°C)</label>
-                <input type="number" step="0.5" id="simTemp" value="28.5" class="w-full px-2.5 py-1.5 rounded-lg bg-[#04121f] border border-[#96cdf0]/20 text-white font-mono">
+                <input type="number" step="0.5" id="simTemp" value="28.5"
+                  class="w-full px-2.5 py-1.5 rounded-lg bg-[#04121f] border border-[#96cdf0]/20 text-white font-mono">
               </div>
               <div>
                 <label class="block text-[#7590a9] mb-1">pH</label>
-                <input type="number" step="0.1" id="simPH" value="7.6" class="w-full px-2.5 py-1.5 rounded-lg bg-[#04121f] border border-[#96cdf0]/20 text-white font-mono">
+                <input type="number" step="0.1" id="simPH" value="7.6"
+                  class="w-full px-2.5 py-1.5 rounded-lg bg-[#04121f] border border-[#96cdf0]/20 text-white font-mono">
               </div>
               <div>
                 <label class="block text-[#7590a9] mb-1">Turb (NTU)</label>
-                <input type="number" step="1" id="simTurb" value="26" class="w-full px-2.5 py-1.5 rounded-lg bg-[#04121f] border border-[#96cdf0]/20 text-white font-mono">
+                <input type="number" step="1" id="simTurb" value="26"
+                  class="w-full px-2.5 py-1.5 rounded-lg bg-[#04121f] border border-[#96cdf0]/20 text-white font-mono">
               </div>
             </div>
             <div class="flex items-center justify-between gap-3 pt-1">
@@ -768,7 +964,8 @@
 
           <div class="aqua-card p-5 space-y-3">
             <div class="flex items-center justify-between pb-2.5 border-b border-[#96cdf0]/10">
-              <h2 data-i18n="security_title" class="font-display text-base font-semibold text-[#e7f2fb]">Security &amp; Suspicious Activity Monitor</h2>
+              <h2 data-i18n="security_title" class="font-display text-base font-semibold text-[#e7f2fb]">Security &amp;
+                Suspicious Activity Monitor</h2>
               <label class="flex items-center gap-1.5 text-xs text-[#a8bfd3] cursor-pointer">
                 <input type="checkbox" id="suspiciousOnlyChk" class="accent-[#4cc9f0]">
                 <span>Suspicious only</span>
@@ -782,13 +979,21 @@
       <!-- Page Guide: IoT & Security -->
       <div class="aqua-card p-4">
         <details class="group cursor-pointer">
-          <summary data-i18n="ref_iot_title" class="flex items-center justify-between text-xs sm:text-sm font-semibold text-[#a8bfd3] hover:text-[#4cc9f0]">
+          <summary data-i18n="ref_iot_title"
+            class="flex items-center justify-between text-xs sm:text-sm font-semibold text-[#a8bfd3] hover:text-[#4cc9f0]">
             <span>IoT Hardware &amp; Security Guide</span>
             <i data-lucide="chevron-down" class="w-4 h-4 group-open:rotate-180 transition-transform"></i>
           </summary>
-          <div class="mt-3 pt-3 border-t border-[#96cdf0]/10 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs text-[#a8bfd3] leading-relaxed">
-            <div class="aqua-subcard p-3"><strong class="text-[#e7f2fb] block mb-1" data-i18n="ref_iot_1_title">ESP32 Authentication &amp; Simulator</strong><span data-i18n="ref_iot_1_desc">Each hardware node authenticates with an API Key and HMAC-SHA256 signature. Without hardware, the simulator sends identical packets into the pipeline.</span></div>
-            <div class="aqua-subcard p-3"><strong class="text-[#e7f2fb] block mb-1" data-i18n="ref_iot_2_title">Suspicious Activity Detection</strong><span data-i18n="ref_iot_2_desc">Flags invalid API keys, replay attacks, revoked devices, rate floods, and out-of-range sensor spoofing attempts.</span></div>
+          <div
+            class="mt-3 pt-3 border-t border-[#96cdf0]/10 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs text-[#a8bfd3] leading-relaxed">
+            <div class="aqua-subcard p-3"><strong class="text-[#e7f2fb] block mb-1" data-i18n="ref_iot_1_title">ESP32
+                Authentication &amp; Simulator</strong><span data-i18n="ref_iot_1_desc">Each hardware node authenticates
+                with an API Key and HMAC-SHA256 signature. Without hardware, the simulator sends identical packets into
+                the pipeline.</span></div>
+            <div class="aqua-subcard p-3"><strong class="text-[#e7f2fb] block mb-1"
+                data-i18n="ref_iot_2_title">Suspicious Activity Detection</strong><span data-i18n="ref_iot_2_desc">Flags
+                invalid API keys, replay attacks, revoked devices, rate floods, and out-of-range sensor spoofing
+                attempts.</span></div>
           </div>
         </details>
       </div>
@@ -801,7 +1006,8 @@
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div class="lg:col-span-7 aqua-card p-5 space-y-4">
           <div class="flex items-center justify-between pb-2.5 border-b border-[#96cdf0]/10">
-            <h2 data-i18n="admin_users_title" class="font-display text-base font-semibold text-[#e7f2fb]">User Accounts Management (Admin)</h2>
+            <h2 data-i18n="admin_users_title" class="font-display text-base font-semibold text-[#e7f2fb]">User Accounts
+              Management (Admin)</h2>
             <span class="label">farmer / admin</span>
           </div>
           <div id="adminUsersList" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs"></div>
@@ -809,14 +1015,23 @@
 
         <div class="lg:col-span-5 aqua-card p-5 space-y-4">
           <div class="flex items-center justify-between pb-2.5 border-b border-[#96cdf0]/10">
-            <h2 data-i18n="admin_settings_title" class="font-display text-base font-semibold text-[#e7f2fb]">Basic Application Settings (Admin)</h2>
+            <h2 data-i18n="admin_settings_title" class="font-display text-base font-semibold text-[#e7f2fb]">Basic
+              Application Settings (Admin)</h2>
             <span class="label">Thresholds</span>
           </div>
           <form id="adminSettingsForm" class="space-y-3 text-xs">
-            <div><label class="block text-[#a8bfd3] mb-1">Default Mean Fish Weight (kg)</label><input type="number" step="0.01" id="setDefaultWeight" class="w-full px-3 py-2 rounded-lg bg-[#04121f] border border-[#96cdf0]/20 text-white font-mono"></div>
-            <div><label class="block text-[#a8bfd3] mb-1">Dissolved Oxygen Safe Min (mg/L)</label><input type="number" step="0.1" id="setDoSafeMin" class="w-full px-3 py-2 rounded-lg bg-[#04121f] border border-[#96cdf0]/20 text-white font-mono"></div>
-            <div><label class="block text-[#a8bfd3] mb-1">Dissolved Oxygen Critical Low (mg/L)</label><input type="number" step="0.1" id="setDoCritLow" class="w-full px-3 py-2 rounded-lg bg-[#04121f] border border-[#96cdf0]/20 text-white font-mono"></div>
-            <div><label class="block text-[#a8bfd3] mb-1">Ammonia Safe Max (mg/L)</label><input type="number" step="0.01" id="setAmmSafeMax" class="w-full px-3 py-2 rounded-lg bg-[#04121f] border border-[#96cdf0]/20 text-white font-mono"></div>
+            <div><label class="block text-[#a8bfd3] mb-1">Default Mean Fish Weight (kg)</label><input type="number"
+                step="0.01" id="setDefaultWeight"
+                class="w-full px-3 py-2 rounded-lg bg-[#04121f] border border-[#96cdf0]/20 text-white font-mono"></div>
+            <div><label class="block text-[#a8bfd3] mb-1">Dissolved Oxygen Safe Min (mg/L)</label><input type="number"
+                step="0.1" id="setDoSafeMin"
+                class="w-full px-3 py-2 rounded-lg bg-[#04121f] border border-[#96cdf0]/20 text-white font-mono"></div>
+            <div><label class="block text-[#a8bfd3] mb-1">Dissolved Oxygen Critical Low (mg/L)</label><input
+                type="number" step="0.1" id="setDoCritLow"
+                class="w-full px-3 py-2 rounded-lg bg-[#04121f] border border-[#96cdf0]/20 text-white font-mono"></div>
+            <div><label class="block text-[#a8bfd3] mb-1">Ammonia Safe Max (mg/L)</label><input type="number"
+                step="0.01" id="setAmmSafeMax"
+                class="w-full px-3 py-2 rounded-lg bg-[#04121f] border border-[#96cdf0]/20 text-white font-mono"></div>
             <button type="submit" class="btn btn-primary w-full">Save Application Settings</button>
             <div id="settingsSavedMsg" class="hidden text-[#45d0c0] font-mono text-center">Settings saved!</div>
           </form>
@@ -826,12 +1041,16 @@
       <!-- Page Guide: Admin -->
       <div class="aqua-card p-4">
         <details class="group cursor-pointer">
-          <summary data-i18n="ref_admin_title" class="flex items-center justify-between text-xs sm:text-sm font-semibold text-[#a8bfd3] hover:text-[#4cc9f0]">
+          <summary data-i18n="ref_admin_title"
+            class="flex items-center justify-between text-xs sm:text-sm font-semibold text-[#a8bfd3] hover:text-[#4cc9f0]">
             <span>Roles &amp; Settings Guide</span>
             <i data-lucide="chevron-down" class="w-4 h-4 group-open:rotate-180 transition-transform"></i>
           </summary>
-          <div class="mt-3 pt-3 border-t border-[#96cdf0]/10 grid grid-cols-1 gap-3 text-xs text-[#a8bfd3] leading-relaxed">
-            <div class="aqua-subcard p-3"><strong class="text-[#e7f2fb] block mb-1" data-i18n="ref_ad_1_title">2-Role Access Control</strong><span data-i18n="ref_ad_1_desc">Farmers manage their own ponds and reports; Admins manage user accounts and default application thresholds.</span></div>
+          <div
+            class="mt-3 pt-3 border-t border-[#96cdf0]/10 grid grid-cols-1 gap-3 text-xs text-[#a8bfd3] leading-relaxed">
+            <div class="aqua-subcard p-3"><strong class="text-[#e7f2fb] block mb-1" data-i18n="ref_ad_1_title">2-Role
+                Access Control</strong><span data-i18n="ref_ad_1_desc">Farmers manage their own ponds and reports;
+                Admins manage user accounts and default application thresholds.</span></div>
           </div>
         </details>
       </div>
@@ -841,7 +1060,8 @@
 
   <!-- CLEAN PRODUCTION FOOTER -->
   <footer class="relative z-10 border-t border-[#96cdf0]/10 bg-[#04121f]/80 py-3.5 text-xs text-[#7590a9]">
-    <div class="w-full max-w-[1360px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 font-mono">
+    <div
+      class="w-full max-w-[1360px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 font-mono">
       <span>Smart Aquaculture Decision Support System</span>
       <span>Multi-Pond · Analytics · English / తెలుగు</span>
     </div>
@@ -850,4 +1070,5 @@
   <script src="/i18n.js"></script>
   <script src="/app.js"></script>
 </body>
+
 </html>

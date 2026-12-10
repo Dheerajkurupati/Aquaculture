@@ -2,6 +2,7 @@
 Historical Analytics (5 Water Parameters), Fish Growth Prediction & Downloadable Reports (PDF / CSV).
 """
 
+import csv
 import io
 import math
 from datetime import datetime, timedelta
@@ -319,27 +320,86 @@ def export_pond_report(
     risk_status = open_alerts[0].get("risk_level", "NORMAL") if open_alerts else "NORMAL"
 
     if format == "csv":
-        lines = [
-            "POND REPORT SUMMARY",
-            f"Pond ID,{pond['pond_id']},Pond Name,{pond['name']},Species,{pond['species']},Stocking Count,{pond.get('stocking_count')},Risk Status,{risk_status}",
-            f"Latest Fish Detection,{latest_vision.get('fish_count') if latest_vision else 0},{latest_vision.get('disease_class') if latest_vision else 'N/A'},Est Biomass (kg),{latest_vision.get('estimated_biomass_kg') if latest_vision else 0}",
-            "",
-            "WATER QUALITY READINGS",
-        ]
-        df_water = pd.DataFrame(water_rows) if water_rows else pd.DataFrame(
-            columns=["pond_id", "timestamp", "temperature", "ph", "dissolved_oxygen", "ammonia", "turbidity", "source"]
-        )
-        csv_body = df_water.to_csv(index=False)
-        lines.append(csv_body)
-        lines.append("ALERTS & RECOMMENDATIONS")
-        df_alerts = pd.DataFrame(alert_rows) if alert_rows else pd.DataFrame(
-            columns=["timestamp", "affected_parameter", "risk_level", "status", "remediation_summary"]
-        )
-        lines.append(df_alerts.to_csv(index=False))
-        csv_bytes = "\n".join(lines).encode("utf-8")
+        buf = io.StringIO()
+        writer = csv.writer(buf)
+
+        def _fmt_ts(val: Any) -> str:
+            return str(val or "").replace("T", " ")[:16]
+
+        writer.writerow(["SMART AQUACULTURE - POND REPORT"])
+        writer.writerow(["Field", "Value"])
+        writer.writerow(["Pond Name", pond.get("name", "")])
+        writer.writerow(["Pond ID", pond.get("pond_id", "")])
+        writer.writerow(["Species", pond.get("species", "")])
+        writer.writerow(["Stocking Count", pond.get("stocking_count", 0)])
+        writer.writerow(["Report Period", range_label])
+        writer.writerow(["Risk Status", risk_status])
+        writer.writerow(["Current Mean Weight (kg)", growth.get("current_mean_weight_kg", "")])
+        writer.writerow(["Current Biomass (kg)", growth.get("current_total_biomass_kg", "")])
+        writer.writerow(["Est. Daily Growth (g/day)", growth.get("estimated_daily_growth_g", "")])
+        writer.writerow(["Days to 500g Market Size", growth.get("days_to_target_500g", "")])
+        writer.writerow(["Latest Fish Count", latest_vision.get("fish_count", 0) if latest_vision else 0])
+        writer.writerow(["Latest Health Status", latest_vision.get("disease_class", "N/A") if latest_vision else "N/A"])
+        writer.writerow([])
+
+        writer.writerow(["WATER QUALITY READINGS"])
+        writer.writerow([
+            "Date & Time",
+            "Dissolved Oxygen (mg/L)",
+            "Ammonia (mg/L)",
+            "Temperature (C)",
+            "pH",
+            "Turbidity (NTU)",
+            "Source",
+        ])
+        if water_rows:
+            for r in water_rows:
+                writer.writerow([
+                    _fmt_ts(r.get("timestamp")),
+                    r.get("dissolved_oxygen", ""),
+                    r.get("ammonia", ""),
+                    r.get("temperature", ""),
+                    r.get("ph", ""),
+                    r.get("turbidity", ""),
+                    r.get("source", "manual"),
+                ])
+        else:
+            writer.writerow(["No readings recorded for this period"])
+        writer.writerow([])
+
+        writer.writerow(["FISH DETECTION & HEALTH HISTORY"])
+        writer.writerow(["Date & Time", "Fish Count", "Est. Biomass (kg)", "Health Status", "Confidence (%)"])
+        if vision_rows:
+            for v in vision_rows[:20]:
+                writer.writerow([
+                    _fmt_ts(v.get("timestamp")),
+                    v.get("fish_count", ""),
+                    v.get("estimated_biomass_kg", ""),
+                    v.get("disease_class", ""),
+                    v.get("disease_confidence", ""),
+                ])
+        else:
+            writer.writerow(["No fish detection snapshots recorded yet"])
+        writer.writerow([])
+
+        writer.writerow(["ALERTS & RECOMMENDATIONS"])
+        writer.writerow(["Date & Time", "Affected Parameter", "Risk Level", "Status", "Recommended Action"])
+        if alert_rows:
+            for a in alert_rows:
+                writer.writerow([
+                    _fmt_ts(a.get("timestamp")),
+                    a.get("affected_parameter", ""),
+                    a.get("risk_level", ""),
+                    a.get("status", ""),
+                    a.get("remediation_summary", ""),
+                ])
+        else:
+            writer.writerow(["No alerts recorded"])
+
+        csv_bytes = buf.getvalue().encode("utf-8-sig")
         return StreamingResponse(
             io.BytesIO(csv_bytes),
-            media_type="text/csv",
+            media_type="text/csv; charset=utf-8",
             headers={"Content-Disposition": f'attachment; filename="{pond_id}_report_{stamp}.csv"'},
         )
 
