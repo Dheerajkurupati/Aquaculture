@@ -1,7 +1,6 @@
 # AI-Powered Smart Aquaculture Decision Support System
 ## Complete End-to-End Project Guide & Technical Walkthrough
-**Academic Program:** 4th Year Major Project | Cybersecurity [CS-12]  
-**Based on:** `MAJOR PROJECT.docx` (Client & University Specifications)
+**Based on:** `MAJOR PROJECT.docx` (Client & Production Specifications)
 
 ---
 
@@ -30,10 +29,12 @@ The client document (`MAJOR PROJECT.docx`) defined four main challenges faced by
 | :--- | :--- | :--- |
 | **Feature 1: Fish Monitoring** (Disease detection, fish counting, size & biomass estimation) | Implemented **YOLOv8n** for real-time fish detection and counting; **MobileNetV3** for 4-class disease classification; **Allometric Power Law ($W = a \cdot L^b$)** for length-to-biomass calculation. | `src/aquaculture/vision/` (`detection.py`, `counting.py`, `disease.py`, `biomass.py`) |
 | **Feature 2: Water & Health Prediction** (Temp, pH, DO, Ammonia, Turbidity; ML risk alerts) | Built ICAR/FAO standardized threshold validation and a **Random Forest Regressor** to forecast Dissolved Oxygen hours before lethal drops occur. | `src/aquaculture/water_quality/` (`alerts.py`, `prediction.py`, `validation.py`) |
-| **Feature 3: Smart Decision Support** (Feeding recommendations, compound alerts, action steps, dashboard) | Created a **Multimodal Fusion Engine** that detects dangerous compound interactions (Low DO + High Ammonia), dynamically scales daily feed in kilograms (with emergency halt), and presents it in a single-screen dashboard. | `src/aquaculture/decision/rules.py` & `dashboard/app.py` |
+| **Feature 3: Smart Decision Support** (Feeding recommendations, compound alerts, action steps, dashboard) | Created a **Multimodal Fusion Engine** that detects dangerous compound interactions (Low DO + High Ammonia), dynamically scales daily feed in kilograms (with emergency halt), triggers audio/visual alerts, and presents it in an interactive 5-tab web dashboard. | `src/aquaculture/decision/rules.py` & `frontend/index.html` |
+| **Feature 4: Multi-Pond, Analytics, Growth & CSV Reports** | Implemented account-isolated **Multi-Pond Management**, 5-parameter individual zoomed charts with safe-limit lines (Daily / Weekly / Monthly / Custom Range), 90-day **Fish Growth & Harvest Prediction**, and clean Excel-ready **CSV Export**. | `src/aquaculture/api/pond_routes.py`, `analytics_routes.py`, `frontend/app.js` |
+| **Feature 5: Auth, 2-Role RBAC, Bilingual UI & IoT Readiness** | Built JWT authentication with 2-role RBAC (`farmer` / `admin`), full **English / Telugu** language switching, and an **IoT & Security** pipeline supporting ESP32 HMAC-SHA256 authentication, suspicious activity detection, and a built-in Software Twin simulator. | `src/aquaculture/api/auth_routes.py`, `iot_routes.py`, `frontend/i18n.js` |
 | **Research Idea 1** (Fish Images + Water Data $\rightarrow$ AI Health Risk) | Multimodal fusion engine combines visual symptom detections with sensor chemistry. | `src/aquaculture/decision/rules.py` |
-| **Research Idea 2** (Vision Biomass $\rightarrow$ Smart Feeding Recommendation) | Uses calibrated bounding boxes to compute individual fish weights and total pond biomass, feeding into the daily ration calculator. | `src/aquaculture/vision/biomass.py` |
-| **Technology Stack Suggested** (Python, YOLO, CNN/Transfer Learning, ML, FastAPI, Dashboard, DB) | Fully implemented with **Python 3.11**, **Ultralytics YOLOv8n**, **PyTorch MobileNetV3**, **Random Forest**, **FastAPI**, **Streamlit**, and **SQLite3**. | Entire project repository |
+| **Research Idea 2** (Vision Biomass $\rightarrow$ Smart Feeding Recommendation) | Uses calibrated bounding boxes or mean fish weight to compute total pond biomass, feeding into the daily ration calculator. | `src/aquaculture/vision/biomass.py` |
+| **Technology Stack** (Python, YOLO, CNN/Transfer Learning, ML, FastAPI, Web Dashboard, DB) | Fully implemented with **Python 3.11**, **Ultralytics YOLOv8n**, **PyTorch MobileNetV3**, **Random Forest**, **FastAPI**, **Tailwind + Chart.js (`frontend/`)**, and **SQLite3**. | Entire project repository |
 
 ---
 
@@ -189,11 +190,11 @@ Here is the chronological order of how this project was designed, built, and ver
                 │
 [ Step 6: Decision Fusion Engine ] ─► Built rules.py (Compound hazards + 0 kg feed halt)
                 │
-[ Step 7: Backend & Database ] ────► Built FastAPI REST endpoints + SQLite audit database
+[ Step 7: Backend & Database ] ────► Built FastAPI REST + Auth/RBAC + IoT/Analytics + SQLite DB
                 │
-[ Step 8: Interactive Dashboard ] ─► Built Streamlit app.py (Single-screen cockpit)
+[ Step 8: Production Web UI ] ─────► Built 5-Tab Bilingual Dashboard (frontend/ + Chart.js)
                 │
-[ Step 9: Quality Verification ] ──► Wrote & passed 19 automated unit tests (pytest)
+[ Step 9: Quality Verification ] ──► Wrote & passed 23 automated unit & API tests (pytest)
 ```
 
 ---
@@ -237,25 +238,25 @@ Here is the chronological order of how this project was designed, built, and ver
   * Generates prioritized physical actions (turn on aerators, exchange water, add slaked lime).
 
 ### Step 7: Database & REST API Backend ([`db.py`](file:///Users/dheerajkurupati/Desktop/aquaculture-ai/src/aquaculture/database/db.py) & [`main.py`](file:///Users/dheerajkurupati/Desktop/aquaculture-ai/src/aquaculture/api/main.py))
-* Implemented SQLite local database (`data/aquaculture.db`) to log every reading and decision for farm audit trails.
-* Built FastAPI endpoints:
-  * `POST /api/fish/detect`
-  * `POST /api/fish/classify`
-  * `POST /api/water-quality/validate`
-  * `POST /api/water-quality/risk`
-  * `POST /api/decision/recommend`
+* Implemented SQLite local database (`data/aquaculture.db`) to store users, ponds, water readings, vision analyses, alerts, IoT devices, and security activity logs.
+* Built modular FastAPI routers:
+  * **Core AI & Monitoring (`main.py`):** `/api/analyze`, `/api/fish/detect`, `/api/fish/classify`, `/api/water-quality/validate`, `/api/water-quality/risk`, `/api/decision/recommend`, `/health`
+  * **Auth & 2-Role RBAC (`auth_routes.py`):** `/api/auth/register`, `/api/auth/login`, `/api/auth/me`, `/api/auth/users`, `/api/auth/settings`
+  * **Ponds & Alerts (`pond_routes.py`):** `/api/ponds`, `/api/alerts`, `/api/alerts/{id}/acknowledge`, `/api/alerts/{id}/resolve`
+  * **Analytics, Growth & CSV Export (`analytics_routes.py`):** `/api/analytics/water`, `/api/growth/predict`, `/api/reports/export`
+  * **IoT & Security (`iot_routes.py`):** `/api/iot/devices`, `/api/iot/ingest` (API Key + HMAC-SHA256), `/api/iot/simulate`, `/api/iot/activity`
 
-### Step 8: Interactive Farmer Dashboard ([`app.py`](file:///Users/dheerajkurupati/Desktop/aquaculture-ai/dashboard/app.py))
-* Created a responsive Streamlit cockpit with 5 intuitive tabs:
-  1. **Cockpit Overview:** Real-time summary tiles with Green/Yellow/Red traffic lights.
-  2. **Fish Vision & Counting:** Live image upload, bounding box viewer, fish counter, and disease screening.
-  3. **Water Telemetry & Forecasts:** Interactive Plotly time-series and 24-hour diurnal oxygen graphs.
-  4. **Smart Decision Support:** Compound hazard alerts, biomass feed calculator, and prioritized action checklists.
-  5. **Historical Audit Records:** Complete searchable log with 1-click CSV export for farm loan or insurance records.
+### Step 8: Production Web Dashboard ([`frontend/index.html`](file:///Users/dheerajkurupati/Desktop/aquaculture-ai/frontend/index.html))
+* Created a responsive 5-tab aqua-blue web dashboard (`frontend/index.html`, `frontend/app.js`, `frontend/i18n.js`, `frontend/styles.css`) with English / Telugu switching, pond selector, and audio alerts:
+  1. **Live Monitor:** Underwater image upload, Detection Confidence & Mean Fish Weight sliders, 5 interactive water-quality bars, and 3 AI result cards (Fish Vision & Biomass, Water Quality & Alerts, AI Recommendations & Daily Feed).
+  2. **Analytics & Growth:** Universal time filter (`Daily`, `Weekly`, `Monthly`, `Custom Range`), 5 separate zoomed parameter charts with safe-limit threshold lines, Random Forest DO forecast, 90-day Fish Growth & Harvest Prediction chart, and clean Excel-ready **CSV Report** download.
+  3. **Ponds & Alerts:** Create/manage multiple account-isolated ponds and Acknowledge/Resolve automatic alerts.
+  4. **IoT & Security:** Register ESP32 nodes (one-time API Key + HMAC Secret), send simulated sensor packets (Software Twin), and inspect suspicious activity logs.
+  5. **Admin:** Manage `farmer` / `admin` accounts and farm-wide safe water thresholds.
 
 ### Step 9: Automated Testing & Verification
-* Created 19 automated unit tests across `tests/test_vision.py`, `tests/test_biomass.py`, `tests/test_disease.py`, and `tests/test_water_quality.py`.
-* Verified 100% test pass rate in ~4 seconds (`pytest tests/`).
+* Created 23 automated unit and API tests across `tests/test_api.py`, `tests/test_vision.py`, `tests/test_biomass.py`, `tests/test_disease.py`, and `tests/test_water_quality.py` (running in an isolated temporary database so live data stays untouched).
+* Verified 100% test pass rate (`pytest tests/ -v`).
 
 ---
 
@@ -295,21 +296,35 @@ Section 7 of `MAJOR PROJECT.docx` describes this specific scenario:
 
 ## 7. How to Run the Project
 
-Run these commands in your Mac terminal:
+### Option A: One-Click Setup & Launch (Recommended after unzipping)
+* **macOS / Linux:**
+  ```bash
+  bash run_mac_linux.sh
+  ```
+* **Windows (Command Prompt / PowerShell):**
+  ```bat
+  run_windows.bat
+  ```
+These scripts automatically create `.venv`, install `requirements.txt`, run `pytest tests/ -q`, open your browser, and start the server.
 
+### Option B: Manual Terminal Commands (macOS / Linux)
 ```bash
-# 1. Navigate to project root
-cd /Users/dheerajkurupati/Desktop/aquaculture-ai
+# 1. Navigate to the unzipped project folder
+cd aquaculture-ai
 
-# 2. Activate virtual environment
+# 2. Create & activate virtual environment (first time)
+python3 -m venv .venv
 source .venv/bin/activate
+pip install -r requirements.txt
+pip install -e . --no-deps
 
-# 3. Run all automated tests (19/19 passing)
-pytest tests/
+# 3. Run all automated tests (23/23 passing)
+pytest tests/ -v
 
-# 4. Launch the Farmer Dashboard
-streamlit run dashboard/app.py
+# 4. Launch the Production Web Dashboard
+uvicorn src.aquaculture.api.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
-*Open your web browser at **`http://localhost:8501`** to see the system live.*
+*Open your web browser at **`http://localhost:8000`** to see the system live.*  
+*Default Admin login: **`admin`** / **`Admin@123`** (or register a new **Farmer** account directly on the login screen).*
 
